@@ -1,5 +1,6 @@
 const CATEGORIAS_CLASSIFICADOS = {
     imoveis: 'Imóveis',
+    veiculos: 'Veículos',
     'carros-eletricos': 'Carros Elétricos',
     'motos-eletricas': 'Motos Elétricas',
     comercios: 'Comércios'
@@ -122,8 +123,19 @@ async function carregarClassificados() {
     commerceFilters.hidden = slug !== 'comercios';
     commerceChips.hidden = slug !== 'comercios';
     document.getElementById('classifieds-container').classList.toggle('commerce-grid', slug === 'comercios');
-    const { data, error } = await db.rpc('classified_public_ads', { p_category: slug })
-        .order('created_at', { ascending: false }).limit(1000);
+    const vehicleSlugs = ['carros-eletricos', 'motos-eletricas'];
+    const vehicleFilters = document.getElementById('vehicle-filters');
+    vehicleFilters.hidden = slug !== 'veiculos' && !vehicleSlugs.includes(slug);
+    if (!vehicleFilters.hidden) {
+        const current = vehicleFilters.querySelector('a[href="classificados.html?categoria=' + slug + '"]');
+        current?.setAttribute('aria-current', 'page');
+    }
+    const groups = slug === 'veiculos' ? vehicleSlugs : [slug];
+    const results = await Promise.all(groups.map(category => db.rpc('classified_public_ads', { p_category: category })
+        .order('created_at', { ascending: false }).limit(1000)));
+    const error = results.find(result => result.error)?.error;
+    const data = results.flatMap(result => result.data || [])
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     container.replaceChildren();
     if (error) { console.error(error); container.textContent = 'Não foi possível carregar os anúncios.'; filterControl.hidden = true; return; }
     if (!data?.length) { container.textContent = 'Ainda não há anúncios publicados nesta categoria.'; filterControl.hidden = true; return; }

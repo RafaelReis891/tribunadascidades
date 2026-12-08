@@ -9,15 +9,17 @@ async function carregarNoticia() {
     if (!id) { container.textContent = 'Notícia não encontrada.'; return; }
 
     try {
+        const categories = await Portal.getCategories();
+        const fields = 'title,category,content,published_at' + (categories.some(item => item.id) ? ',category_id' : '');
         const { data, error } = await db.from('articles')
-            .select('title,category,content,published_at')
+            .select(fields)
             .eq('id', id).eq('status', 'Publicado').maybeSingle();
         if (error) throw error;
         if (!data) { container.textContent = 'Notícia não encontrada ou não publicada.'; return; }
 
         document.title = `${data.title} | Tribuna das Cidades`;
         const categoria = document.createElement('span');
-        categoria.className = 'categoria'; categoria.textContent = data.category || 'Notícia';
+        categoria.className = 'categoria'; categoria.textContent = categories.find(item => item.id && item.id === data.category_id)?.name || data.category || 'Notícia';
         const titulo = document.createElement('h1'); titulo.textContent = data.title || 'Notícia';
         const meta = document.createElement('p');
         meta.className = 'article-meta';

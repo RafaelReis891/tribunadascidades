@@ -1,164 +1,138 @@
-// ==========================================
-// CARREGAR LISTA DE PUBLICIDADES
-// ==========================================
+const adForm = document.getElementById('ad-form');
+const adStatus = document.getElementById('status-msg');
+const adSubmit = document.getElementById('btn-add-ad');
+const adPositions = { top_banner: 'Topo', footer_banner: 'Meio da página', sidebar: 'Lateral' };
+let editingAd;
+let savingAd = false;
+
+function adField(name) {
+    return document.getElementById('ad-' + name);
+}
+
+function editarPublicidade(ad) {
+    if (savingAd) return;
+    editingAd = ad;
+    adField('position').value = ad.position;
+    adField('title').value = ad.title || '';
+    adField('link').value = Portal.url(ad.link_url);
+    adField('start').value = ad.starts_on || '';
+    adField('end').value = ad.ends_on || '';
+    adField('order').value = ad.sort_order;
+    adField('active').checked = ad.is_active;
+    adField('rotates').checked = ad.rotates;
+    adField('image').value = '';
+    adField('image').required = false;
+    adStatus.textContent = 'Editando ' + (ad.title || 'publicidade');
+    adField('title').focus();
+}
+
 async function carregarListaAds() {
-    const container = document.getElementById('ads-container');
-    
-    try {
-        const { data: ads, error } = await db
-            .from('ads')
-            .select('*')
-            .order('created_at', { ascending: false });
+    const list = document.getElementById('ads-container');
+    const { data, error } = await db.from('ads').select('*').order('sort_order').order('created_at', { ascending: false });
+    if (error) { list.textContent = 'Não foi possível carregar a publicidade. ' + error.message; return; }
+    list.replaceChildren();
+    if (!data.length) list.textContent = 'Nenhuma publicidade cadastrada.';
 
-        if (error) throw error;
-
-        container.innerHTML = '';
-
-        if (!ads || ads.length === 0) {
-            container.innerHTML = '<p style="color: #6b7280; font-style: italic;">Nenhuma publicidade cadastrada ainda.</p>';
-            return;
-        }
-
-        const posicoesNomes = {
-            'top_banner': 'Banner Superior',
-            'sidebar': 'Sidebar 300x250',
-            'footer_banner': 'Banner Rodapé'
-        };
-
-        ads.forEach(ad => {
-            const item = document.createElement('div');
-            item.className = 'ad-item';
-            item.innerHTML = `
-                <img src="${ad.image_url}" alt="${ad.title}">
-                <div class="ad-item-info">
-                    <h4>${ad.title || 'Sem título'}</h4>
-                    <p><strong>Posição:</strong> ${posicoesNomes[ad.position] || ad.position}</p>
-                    <p><strong>Status:</strong> ${ad.is_active ? '✅ Ativo' : '❌ Inativo'}</p>
-                    <p><strong>Link:</strong> <a href="${ad.link_url}" target="_blank" style="color: #dc2626;">${ad.link_url}</a></p>
-                </div>
-                <div class="ad-item-actions">
-                    <button onclick="toggleAd('${ad.id}', ${!ad.is_active})" class="btn ${ad.is_active ? 'btn-danger' : 'btn-success'}">
-                        ${ad.is_active ? 'Desativar' : 'Ativar'}
-                    </button>
-                    <button onclick="excluirAd('${ad.id}')" class="btn btn-danger">🗑️ Excluir</button>
-                </div>
-            `;
-            container.appendChild(item);
-        });
-
-    } catch (error) {
-        console.error('Erro ao carregar publicidades:', error);
-        container.innerHTML = '<p style="color: #ef4444;">Erro ao carregar publicidades.</p>';
+    for (const ad of data) {
+        const item = Portal.element('div', '', 'ad-item');
+        const image = Portal.element('img');
+        image.alt = ad.title || 'Publicidade';
+        image.loading = 'lazy';
+        const imageUrl = Portal.url(ad.image_url);
+        if (imageUrl) image.src = imageUrl;
+        const info = Portal.element('div', '', 'ad-item-info');
+        info.append(
+            Portal.element('h4', ad.title || 'Sem título'),
+            Portal.element('p', (adPositions[ad.position] || ad.position) + ' · ' + (ad.is_active ? 'Ativo' : 'Inativo')),
+            Portal.element('p', 'Vigência: ' + (ad.starts_on || 'sem início definido') + ' a ' + (ad.ends_on || 'sem fim definido')),
+            Portal.element('p', 'Ordem ' + ad.sort_order + ' · ' + (ad.rotates ? 'Em rotação' : 'Fixo'))
+        );
+        const actions = Portal.element('div', '', 'portal-actions');
+        const edit = Portal.element('button', 'Editar', 'admin-button admin-button-secondary');
+        const toggle = Portal.element('button', ad.is_active ? 'Desativar' : 'Ativar', 'admin-button admin-button-secondary');
+        const remove = Portal.element('button', 'Excluir', 'admin-button admin-button-secondary');
+        edit.type = toggle.type = remove.type = 'button';
+        edit.addEventListener('click', () => editarPublicidade(ad));
+        toggle.addEventListener('click', () => executarAcaoAds(async () => {
+            const { error } = await db.from('ads').update({ is_active: !ad.is_active }).eq('id', ad.id).select('id').single();
+            if (error) throw error;
+            if (editingAd?.id === ad.id) adField('active').checked = !ad.is_active;
+            adStatus.textContent = 'Status atualizado.';
+        }));
+        remove.addEventListener('click', () => executarAcaoAds(async () => {
+            if (!confirm('Excluir esta publicidade?')) return;
+            const { error } = await db.from('ads').delete().eq('id', ad.id).select('id').single();
+            if (error) throw error;
+            if (editingAd?.id === ad.id) adForm.reset();
+            adStatus.textContent = 'Publicidade excluída.';
+        }));
+        actions.append(edit, toggle, remove);
+        item.append(image, info, actions);
+        list.append(item);
     }
 }
 
-// ==========================================
-// ADICIONAR NOVA PUBLICIDADE
-// ==========================================
-document.getElementById('btn-add-ad').addEventListener('click', async () => {
-    const position = document.getElementById('ad-position').value;
-    const title = document.getElementById('ad-title').value.trim();
-    const link = document.getElementById('ad-link').value.trim() || '#';
-    const fileInput = document.getElementById('ad-image');
-    const statusMsg = document.getElementById('status-msg');
-    
-    if (!fileInput.files[0]) {
-        statusMsg.className = 'error';
-        statusMsg.textContent = '❌ Por favor, selecione uma imagem.';
-        return;
-    }
-
-    statusMsg.className = 'info';
-    statusMsg.textContent = '📤 Enviando imagem...';
-    
+async function executarAcaoAds(action) {
+    if (savingAd) return;
+    savingAd = adSubmit.disabled = true;
     try {
-        const file = fileInput.files[0];
-        const fileExt = file.name.split('.').pop();
-        const fileName = `ads/${Date.now()}.${fileExt}`;
-        
-        const { error: uploadError } = await db.storage
-            .from('news-images')
-            .upload(fileName, file);
-            
-        if (uploadError) throw uploadError;
-        
-        const { data } = db.storage.from('news-images').getPublicUrl(fileName);
-        const imageUrl = data.publicUrl;
-        
-        const { error: insertError } = await db
-            .from('ads')
-            .insert([{
-                position: position,
-                title: title,
-                image_url: imageUrl,
-                link_url: link,
-                is_active: true
-            }]);
-            
-        if (insertError) throw insertError;
-        
-        statusMsg.className = 'success';
-        statusMsg.textContent = '✅ Publicidade adicionada com sucesso!';
-        
-        // Limpa o formulário
-        document.getElementById('ad-title').value = '';
-        document.getElementById('ad-link').value = '#';
-        fileInput.value = '';
-        
-        // Recarrega a lista
+        await action();
         await carregarListaAds();
-        
-        setTimeout(() => {
-            statusMsg.className = '';
-            statusMsg.textContent = '';
-        }, 3000);
-        
     } catch (error) {
-        console.error(error);
-        statusMsg.className = 'error';
-        statusMsg.textContent = '❌ Erro: ' + error.message;
+        adStatus.textContent = 'Não foi possível concluir. ' + error.message;
+    } finally {
+        savingAd = adSubmit.disabled = false;
     }
+}
+
+adField('image').required = true;
+adForm.addEventListener('reset', () => {
+    editingAd = undefined;
+    adField('image').required = true;
+    adStatus.textContent = '';
 });
 
-// ==========================================
-// ATIVAR/DESATIVAR PUBLICIDADE
-// ==========================================
-async function toggleAd(id, newState) {
-    try {
-        const { error } = await db
-            .from('ads')
-            .update({ is_active: newState })
-            .eq('id', id);
-            
-        if (error) throw error;
-        
-        await carregarListaAds();
-    } catch (error) {
-        console.error(error);
-        alert('Erro ao atualizar publicidade: ' + error.message);
-    }
-}
+adForm.addEventListener('submit', event => {
+    event.preventDefault();
+    executarAcaoAds(async () => {
+        const payload = {
+            position: adField('position').value,
+            title: adField('title').value.trim(),
+            link_url: Portal.url(adField('link').value.trim()) || '#',
+            starts_on: adField('start').value || null,
+            ends_on: adField('end').value || null,
+            sort_order: adField('order').valueAsNumber,
+            is_active: adField('active').checked,
+            rotates: adField('rotates').checked
+        };
+        if (adField('link').value && payload.link_url === '#') throw new Error('Informe um endereço HTTP ou HTTPS.');
+        if (payload.starts_on && payload.ends_on && payload.starts_on > payload.ends_on) {
+            throw new Error('O encerramento deve ocorrer a partir da data de início.');
+        }
+        const id = editingAd?.id;
+        const file = adField('image').files[0];
+        let uploadedPath;
+        const bucket = db.storage.from('news-images');
+        if (file) {
+            const extensions = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
+            const extension = extensions[file.type];
+            if (!extension) throw new Error('Selecione uma imagem PNG, JPG, WebP ou GIF.');
+            uploadedPath = 'ads/' + crypto.randomUUID() + '.' + extension;
+            adStatus.textContent = 'Enviando imagem…';
+            const { error } = await bucket.upload(uploadedPath, file, { cacheControl: '31536000' });
+            if (error) throw error;
+            payload.image_url = bucket.getPublicUrl(uploadedPath).data.publicUrl;
+        }
+        const request = id ? db.from('ads').update(payload).eq('id', id) : db.from('ads').insert(payload);
+        const { error } = await request.select('id').single();
+        if (error) {
+            // Erros SQL confirmam que a gravação falhou. Erros de rede podem ocorrer após o commit.
+            if (uploadedPath && /^(22|23|42)/.test(error.code || '')) await bucket.remove([uploadedPath]);
+            throw error;
+        }
+        adForm.reset();
+        adStatus.textContent = 'Publicidade salva.';
+    });
+});
 
-// ==========================================
-// EXCLUIR PUBLICIDADE
-// ==========================================
-async function excluirAd(id) {
-    if (!confirm('Tem certeza que deseja excluir esta publicidade?')) return;
-    
-    try {
-        const { error } = await db
-            .from('ads')
-            .delete()
-            .eq('id', id);
-            
-        if (error) throw error;
-        
-        await carregarListaAds();
-    } catch (error) {
-        console.error(error);
-        alert('Erro ao excluir publicidade: ' + error.message);
-    }
-}
-
-// Carrega a lista ao iniciar
-document.addEventListener('DOMContentLoaded', carregarListaAds);
+exigirAdminPortal(carregarListaAds);

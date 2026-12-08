@@ -24,15 +24,18 @@ const quill = new Quill('#editor-container', {
 // ==========================================
 const thumbnailInput = document.getElementById('thumbnail-input');
 const thumbnailPreview = document.getElementById('thumbnail-preview');
-let thumbnailUrl = ''; // Armazena a URL da imagem após o upload
+let thumbnailUrl = '';
+let uploadingCover = false;
 
 thumbnailInput.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    uploadingCover = thumbnailInput.disabled = true;
     
     // Mostra preview local enquanto faz upload
     const reader = new FileReader();
     reader.onload = (ev) => {
+        if (!uploadingCover) return;
         thumbnailPreview.src = ev.target.result;
         thumbnailPreview.style.display = 'block';
     };
@@ -56,12 +59,19 @@ thumbnailInput.addEventListener('change', async (e) => {
         const { data } = db.storage.from('news-images').getPublicUrl(fileName);
         thumbnailUrl = data.publicUrl;
         
+        thumbnailPreview.src = thumbnailUrl;
+        thumbnailPreview.style.display = 'block';
         statusMsg.className = 'success';
         statusMsg.textContent = '✅ Imagem de destaque pronta!';
     } catch (err) {
         console.error(err);
         statusMsg.className = 'error';
+        thumbnailInput.value = '';
+        if (thumbnailUrl) thumbnailPreview.src = thumbnailUrl;
+        else thumbnailPreview.style.display = 'none';
         statusMsg.textContent = '❌ Erro ao enviar imagem: ' + err.message;
+    } finally {
+        uploadingCover = thumbnailInput.disabled = false;
     }
 });
 
@@ -74,7 +84,7 @@ fileInputInline.setAttribute('accept', 'image/*');
 fileInputInline.style.display = 'none';
 document.body.appendChild(fileInputInline);
 
-document.querySelector('.ql-image').addEventListener('click', () => fileInputInline.click());
+quill.getModule('toolbar').addHandler('image', () => fileInputInline.click());
 
 fileInputInline.addEventListener('change', async () => {
     const file = fileInputInline.files[0];
@@ -111,17 +121,24 @@ fileInputInline.addEventListener('change', async () => {
 async function salvarNoticia(status) {
     const title = document.getElementById('title').value.trim();
     const subtitle = document.getElementById('subtitle').value.trim();
-    const category = document.getElementById('category').value.trim();
+    const categorySelect = document.getElementById('category');
+    const categoryId = categorySelect.value;
+    const category = categorySelect.selectedOptions[0]?.textContent;
     const btnPublish = document.getElementById('btn-publish');
     const btnDraft = document.getElementById('btn-draft');
     const statusMsg = document.getElementById('status-msg');
     
+    if (uploadingCover) {
+        statusMsg.className = 'info';
+        statusMsg.textContent = 'Aguarde o envio da capa para salvar a notícia.';
+        return;
+    }
     if (!title) {
         statusMsg.className = 'error';
         statusMsg.textContent = '❌ Por favor, preencha o título.';
         return;
     }
-    if (!category) {
+    if (!categoryId) {
         statusMsg.className = 'error';
         statusMsg.textContent = '❌ Por favor, defina uma categoria.';
         return;
@@ -133,21 +150,23 @@ async function salvarNoticia(status) {
         ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling', 'src', 'width', 'height', 'class', 'style']
     };
     
+    const escapeText = value => {
+        const node = document.createElement('span');
+        node.textContent = value;
+        return node.innerHTML;
+    };
     // Monta o HTML final: Categoria + Subtítulo + Conteúdo do Quill
-    const categoriaHtml = `<p><span style="color: #b5121b; font-size: 13px; font-weight: bold; text-transform: uppercase;">${category}</span></p>`;
-    const subtituloHtml = subtitle ? `<p><strong>${subtitle}</strong></p>` : '';
+    const categoriaHtml = `<p><span style="color: #b5121b; font-size: 13px; font-weight: bold; text-transform: uppercase;">${escapeText(category)}</span></p>`;
+    const subtituloHtml = subtitle ? `<p><strong>${escapeText(subtitle)}</strong></p>` : '';
     const metaHtml = `<p><span style="color: #777777; font-size: 13px;">Por Tribuna das Cidades | ${new Date().toLocaleDateString('pt-BR')}</span></p>`;
-    const thumbnailHtml = thumbnailUrl ? `<p><img src="${thumbnailUrl}" alt="${title}" style="max-width: 100%; height: auto; border-radius: 6px; margin: 15px 0;"></p>` : '';
+    const thumbnailHtml = thumbnailUrl ? `<p><img src="${thumbnailUrl}" alt="${escapeText(title).replaceAll('"', '&quot;')}" style="max-width: 100%; height: auto; border-radius: 6px; margin: 15px 0;"></p>` : '';
     
     // Conteúdo do editor (limpo por segurança, mas PERMITINDO VÍDEOS)
     const conteudoBruto = quill.root.innerHTML;
     const conteudoLimpo = DOMPurify.sanitize(conteudoBruto, configPurify);
     
-    // DEBUG: Mostra no console o que vai ser salvo (para você ver se o iframe está lá)
-    console.log('HTML que será salvo:', conteudoLimpo);
-    
     // Monta o HTML final como você pediu
-    const htmlFinal = categoriaHtml + `<h1>${title}</h1>` + subtituloHtml + metaHtml + thumbnailHtml + conteudoLimpo;
+    const htmlFinal = categoriaHtml + `<h1>${escapeText(title)}</h1>` + subtituloHtml + metaHtml + thumbnailHtml + conteudoLimpo;
     
     // Desabilita botões durante o salvamento
     btnPublish.disabled = true;
@@ -155,17 +174,21 @@ async function salvarNoticia(status) {
     statusMsg.className = 'info';
     statusMsg.textContent = '💾 Salvando notícia no banco de dados...';
     
+    const image = thumbnailUrl || Portal.url(quill.root.querySelector('img')?.src);
+    const summary = subtitle || quill.getText().trim().replace(/\s+/g, ' ').slice(0, 240);
     try {
-        const { error } = await db
+        const request = db
             .from('articles')
             .insert([{
                 title: title,
                 category: category,
+                category_id: categoryId,
                 content: htmlFinal,
                 status: status,
                 published_at: new Date().toISOString()
             }]);
-            
+        const { data, error } = status === 'Publicado' ? await request.select('id').single() : await request;
+
         if (error) throw error;
         
         statusMsg.className = 'success';
@@ -173,20 +196,15 @@ async function salvarNoticia(status) {
             ? '🎉 Notícia publicada com sucesso! Ela já aparece no portal.' 
             : '📝 Rascunho salvo! Você pode continuar editando.';
         
-        // Limpa o formulário após 3 segundos se for publicação
         if (status === 'Publicado') {
-            setTimeout(() => {
-                document.getElementById('title').value = '';
-                document.getElementById('subtitle').value = '';
-                document.getElementById('category').value = '';
-                quill.setContents([]);
-                thumbnailPreview.style.display = 'none';
-                thumbnailUrl = '';
-                statusMsg.className = '';
-                statusMsg.textContent = '';
-                btnPublish.disabled = false;
-                btnDraft.disabled = false;
-            }, 3000);
+            prepararCompartilhamento({ id: data.id, title, summary, image });
+            document.getElementById('title').value = '';
+            document.getElementById('subtitle').value = '';
+            categorySelect.value = '';
+            quill.setContents([]);
+            thumbnailInput.value = '';
+            thumbnailPreview.style.display = 'none';
+            thumbnailUrl = '';
         }
     } catch (err) {
         console.error(err);
@@ -201,3 +219,9 @@ async function salvarNoticia(status) {
 // Associa os botões
 document.getElementById('btn-publish').addEventListener('click', () => salvarNoticia('Publicado'));
 document.getElementById('btn-draft').addEventListener('click', () => salvarNoticia('Rascunho'));
+exigirAdminPortal(async () => {
+    const field = document.getElementById('category');
+    const categories = (await Portal.getCategories()).filter(item => item.is_active && item.id);
+    field.replaceChildren(new Option(categories.length ? 'Selecione uma categoria' : 'Nenhuma categoria ativa', ''));
+    for (const item of categories) field.add(new Option(item.name, item.id));
+});

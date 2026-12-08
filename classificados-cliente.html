@@ -3,10 +3,24 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Painel do anunciante | Tribuna das Cidades</title><link rel="stylesheet" href="assets/css/site.css">
+    <script src="assets/js/mobile-nav.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-    <header><div class="container"><h1>Tribuna <span>das Cidades</span></h1><nav><a href="index.html">Início</a><a href="classificados.html?categoria=imoveis">Ver classificados</a><a href="classificados-cadastro.html">Entrar / cadastro</a></nav></div></header>
+    <header>
+        <div class="container" data-mobile-nav>
+            <h1>Tribuna <span>das Cidades</span></h1>
+            <button type="button" class="mobile-nav-toggle" data-menu-toggle
+                aria-label="Abrir menu de navegação" aria-expanded="false" aria-controls="portal-navigation">
+                <span class="mobile-nav-icon" aria-hidden="true"></span>
+            </button>
+            <div class="mobile-nav-panel" id="portal-navigation" data-menu-panel>
+                <div class="mobile-nav-content">
+                    <nav><a href="index.html">Início</a><a href="classificados.html?categoria=imoveis">Ver classificados</a><a href="classificados-cadastro.html">Entrar / cadastro</a></nav>
+                </div>
+            </div>
+        </div>
+    </header>
     <main class="classified-form-page">
         <section id="client-login" class="classified-panel">
             <h2>Painel do anunciante</h2><p>Entre para cadastrar e editar seus anúncios.</p>

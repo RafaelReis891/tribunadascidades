@@ -168,3 +168,33 @@
     .admin-client-fields, .admin-quota-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .classified-admin-page .classified-panel { padding: 15px; }
 }
+
+.portal-admin { display: grid; gap: 1.25rem; }
+.portal-admin .admin-surface, .portal-login { padding: 1.5rem; }
+.portal-admin h2, .portal-login h2 { margin-bottom: 1rem; }
+.portal-login { width: min(calc(100% - 2rem), 32rem); margin: 2rem auto; }
+.portal-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: .75rem 1.25rem;
+}
+.portal-actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; margin: .75rem 0; }
+.portal-records { list-style: none; padding: 0; }
+.portal-records li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; border-top: 1px solid #dbe2eb; }
+.portal-login input, .portal-fields input, .portal-fields textarea { width: 100%; }
+
+.portal-actions .admin-button { width: auto; margin: 0; }
+.portal-actions .admin-button-secondary { color: #344056; border-color: #b4bfd0; }
+.portal-actions a { color: #205286; text-decoration: underline; }
+.portal-login input, .portal-fields input, .portal-fields textarea {
+    min-height: 38px;
+    padding: .45rem .65rem;
+    border: 1px solid #dce2ea;
+    border-radius: 6px;
+    background: #fff;
+    font: inherit;
+}
+.portal-fields textarea { resize: vertical; }
+.portal-logout { color: #e2e8f0; background: transparent; border: 1px solid #526079; border-radius: 6px; padding: .4rem .65rem; cursor: pointer; }
+#article-social { margin-top: 1rem; }
+#status-msg:not(:empty) { display: block; }

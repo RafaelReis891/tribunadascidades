@@ -20,25 +20,26 @@
                 <a href="admin.html">Notícias</a>
                 <a class="admin-nav-ads" href="ads.html" aria-current="page">Publicidade</a>
                 <a href="classificados-admin.html">Classificados</a>
+                <a href="portal-admin.html">Configurações</a>
             </nav>
         </div>
     </header>
 
-    <main class="ads-admin-main">
+    <main hidden class="ads-admin-main">
         <div class="ads-admin-heading">
             <div><p class="admin-eyebrow">MONETIZAÇÃO DO PORTAL</p><h1>Publicidade</h1><p>Gerencie os banners exibidos nas páginas do portal.</p></div>
             <a class="admin-back-link" href="index.html">← Voltar ao portal</a>
         </div>
 
         <div class="ads-admin-layout">
-            <section class="admin-surface ads-create-surface" aria-labelledby="new-ad-heading">
+            <form id="ad-form" class="admin-surface ads-create-surface" aria-labelledby="new-ad-heading">
                 <div class="admin-section-heading"><div><p class="admin-step">NOVO ESPAÇO</p><h2 id="new-ad-heading">Adicionar publicidade</h2></div></div>
                 <div class="admin-field">
                     <label for="ad-position">Posição no portal</label>
                     <select id="ad-position">
-                        <option value="top_banner">Banner superior · largura total</option>
-                        <option value="sidebar">Barra lateral · 300 × 250</option>
-                        <option value="footer_banner">Banner de rodapé · largura total</option>
+                        <option value="top_banner">Topo · 728 × 90</option>
+                        <option value="sidebar">Lateral · 300 × 600</option>
+                        <option value="footer_banner">Meio da página · 1300 × 190</option>
                     </select>
                 </div>
                 <div class="admin-field">
@@ -52,10 +53,24 @@
                 </div>
                 <div class="admin-field">
                     <label for="ad-link">Link de destino</label>
-                    <input type="url" id="ad-link" placeholder="https://www.exemplo.com" value="#">
+                    <input type="url" id="ad-link" placeholder="https://www.exemplo.com">
                 </div>
-                <button id="btn-add-ad" type="button" class="admin-button admin-button-primary">Adicionar publicidade <span>→</span></button>
-            </section>
+                <div class="portal-fields">
+                    <label class="admin-field">Início <input type="date" id="ad-start"></label>
+                    <label class="admin-field">Encerramento <input type="date" id="ad-end"></label>
+                    <label class="admin-field">Ordem <input type="number" id="ad-order" value="0" required></label>
+                </div>
+                <div class="portal-actions">
+                    <label><input type="checkbox" id="ad-active" checked> Ativo</label>
+                    <label><input type="checkbox" id="ad-rotates" checked> Participa da rotação</label>
+                </div>
+                <small>Quando o primeiro anúncio vigente da posição está fora da rotação, ele fica fixo.</small>
+                <div class="portal-actions">
+                    <button id="btn-add-ad" class="admin-button admin-button-primary">Salvar publicidade</button>
+                    <button type="reset" class="admin-button admin-button-secondary">Nova publicidade</button>
+                </div>
+                <a href="portal-admin.html">Ajustar intervalo de rotação</a>
+            </form>
 
             <section class="admin-surface ads-list-surface" aria-labelledby="ads-list-heading">
                 <div class="admin-section-heading"><div><p class="admin-step">CAMPANHAS</p><h2 id="ads-list-heading">Publicidade cadastrada</h2></div></div>
@@ -66,6 +81,8 @@
     </main>
 
     <script src="assets/js/config.js"></script>
+    <script src="assets/js/portal.js"></script>
+    <script src="assets/js/portal-auth.js"></script>
     <script src="assets/js/ads.js"></script>
 </body>
 </html>

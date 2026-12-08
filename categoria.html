@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Categoria | Tribuna das Cidades</title>
     <link rel="stylesheet" href="assets/css/site.css">
+    <script src="assets/js/mobile-nav.js" defer></script>
     
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
@@ -13,31 +14,38 @@
 
     <!-- CABEÇALHO -->
     <header>
-        <div class="container">
+        <div class="container" data-mobile-nav>
             <h1>Tribuna <span>das Cidades</span></h1>
-            <nav>
-                <a href="index.html">Início</a>
-                <a href="categoria.html?cidade=mogi-mirim">Mogi Mirim</a>
-                <a href="categoria.html?cidade=mogi-guacu">Mogi Guaçu</a>
-                <a href="categoria.html?cidade=estiva-gerbi">Estiva Gerbi</a>
-                <a href="categoria.html?cidade=itapira">Itapira</a>
-                <a href="categoria.html?cidade=politica">Política</a>
-                <a href="categoria.html?cidade=policial">Policial</a>
-                <a href="classificados-cliente.html">Área do anunciante</a>
-            </nav>
-            <nav class="secondary-nav" aria-label="Classificados">
-                <a href="classificados.html?categoria=imoveis">Imóveis</a>
-                <a href="classificados.html?categoria=carros-eletricos">Carros Elétricos</a>
-                <a href="classificados.html?categoria=motos-eletricas">Motos Elétricas</a>
-                <a href="classificados.html?categoria=comercios">Comércios</a>
-            </nav>
+            <button type="button" class="mobile-nav-toggle" data-menu-toggle
+                aria-label="Abrir menu de navegação" aria-expanded="false" aria-controls="portal-navigation">
+                <span class="mobile-nav-icon" aria-hidden="true"></span>
+            </button>
+            <div class="mobile-nav-panel" id="portal-navigation" data-menu-panel>
+                <div class="mobile-nav-content">
+                    <nav data-news-nav aria-label="Categorias de notícias">
+                        <a href="index.html">Início</a>
+                        <a href="categoria.html?cidade=mogi-mirim">Mogi Mirim</a>
+                        <a href="categoria.html?cidade=mogi-guacu">Mogi Guaçu</a>
+                        <a href="categoria.html?cidade=estiva-gerbi">Estiva Gerbi</a>
+                        <a href="categoria.html?cidade=itapira">Itapira</a>
+                        <a href="categoria.html?cidade=politica">Política</a>
+                        <a href="categoria.html?cidade=policial">Policial</a>
+                        <a data-advertiser-area href="classificados-cliente.html">Área do anunciante</a>
+                    </nav>
+                    <nav class="secondary-nav" aria-label="Classificados">
+                        <a href="classificados.html?categoria=imoveis">Imóveis</a>
+                        <a href="classificados.html?categoria=veiculos">Veículos</a>
+                        <a href="classificados.html?categoria=comercios">Comércios</a>
+                    </nav>
+                    <div class="portal-header-links">
+                        <div data-socials class="portal-socials" hidden></div>
+                        <a data-announce class="portal-announce" target="_blank" rel="noopener noreferrer" hidden>Anuncie no Tribuna</a>
+                    </div>
+                </div>
+            </div>
         </div>
+        <section data-ad-position="top_banner" class="portal-ad portal-ad-top" aria-label="Publicidade superior" hidden></section>
     </header>
-
-    <!-- ✅ BANNER SUPERIOR (100% largura) -->
-    <section id="top-banner" class="banner-horizontal">
-        <p>Carregando banner...</p>
-    </section>
 
     <!-- LAYOUT PRINCIPAL -->
     <main class="portal-layout">
@@ -53,23 +61,23 @@
         </section>
 
         <aside class="sidebar">
-            
-            <!-- ✅ PUBLICIDADE SIDEBAR (300x250) - Agora com ID correto -->
-            <div id="sidebar-ad" class="sidebar-box ad-sidebar">
-                <p style="text-align: center; color: #64748b;">Carregando...</p>
-            </div>
+            <section id="portal-weather" class="sidebar-box portal-weather" hidden>
+                <h2>Previsão do tempo</h2>
+                <div class="portal-weather-data"><p>Carregando previsão…</p></div>
+            </section>
+            <div data-ad-position="sidebar" class="portal-ad portal-ad-side" aria-label="Publicidade lateral" hidden></div>
 
-            <div class="sidebar-box">
+            <div class="sidebar-box" data-city-highlight="mogi-mirim">
                 <h4>Mogi Mirim</h4>
-                <div id="sidebar-mogi-mirim">
+                <div data-city-article>
                     <p style="font-size: 0.9rem; color: #6b7280;">Carregando...</p>
                 </div>
                 <a href="categoria.html?cidade=mogi-mirim" class="veja-mais">VEJA MAIS +</a>
             </div>
 
-            <div class="sidebar-box">
+            <div class="sidebar-box" data-city-highlight="estiva-gerbi">
                 <h4>Estiva Gerbi</h4>
-                <div id="sidebar-estiva">
+                <div data-city-article>
                     <p style="font-size: 0.9rem; color: #6b7280;">Carregando...</p>
                 </div>
                 <a href="categoria.html?cidade=estiva-gerbi" class="veja-mais">VEJA MAIS +</a>
@@ -78,21 +86,24 @@
         </aside>
     </main>
 
-    <!-- ✅ BANNER RODAPÉ (100% largura) -->
-    <section id="footer-banner" class="banner-horizontal">
-        <p>Carregando banner...</p>
-    </section>
-
     <!-- RODAPÉ -->
+    <section id="middle-banner" data-ad-position="footer_banner" class="portal-ad portal-ad-middle" aria-label="Publicidade entre notícias" hidden></section>
+
     <footer>
         <div class="container">
-            <p class="contato">Quer anunciar com a gente? Fale conosco no WhatsApp</p>
+            <div data-socials class="portal-socials" hidden></div>
+            <a data-announce class="portal-announce" target="_blank" rel="noopener noreferrer" hidden>Anuncie no Tribuna</a>
             <p>&copy; 2026 Tribuna das Cidades. Todos os direitos reservados.</p>
             <p style="font-size: 0.8rem; margin-top: 15px;">Não é permitida a cópia do conteúdo deste site sem autorização.</p>
         </div>
     </footer>
 
     <script src="assets/js/config.js"></script>
+    <script src="assets/js/portal.js"></script>
+    <script src="assets/js/portal-public.js"></script>
+    <script src="assets/js/portal-articles.js"></script>
+    <script src="assets/js/portal-ads.js"></script>
+    <script src="assets/js/portal-weather.js"></script>
     <script src="assets/js/categoria.js"></script>
 </body>
 </html>

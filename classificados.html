@@ -5,21 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Classificados | Tribuna das Cidades</title>
     <link rel="stylesheet" href="assets/css/site.css">
+    <script src="assets/js/mobile-nav.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-    <header><div class="container">
-        <h1>Tribuna <span>das Cidades</span></h1>
-        <nav><a href="index.html">Início</a><a href="classificados-cliente.html">Área do anunciante</a></nav>
-        <nav class="secondary-nav" aria-label="Classificados">
-            <a href="classificados.html?categoria=imoveis">Imóveis</a>
-            <a href="classificados.html?categoria=carros-eletricos">Carros Elétricos</a>
-            <a href="classificados.html?categoria=motos-eletricas">Motos Elétricas</a>
-            <a href="classificados.html?categoria=comercios">Comércios</a>
-        </nav>
-    </div></header>
+    <header>
+        <div class="container" data-mobile-nav>
+            <h1>Tribuna <span>das Cidades</span></h1>
+            <button type="button" class="mobile-nav-toggle" data-menu-toggle
+                aria-label="Abrir menu de navegação" aria-expanded="false" aria-controls="portal-navigation">
+                <span class="mobile-nav-icon" aria-hidden="true"></span>
+            </button>
+            <div class="mobile-nav-panel" id="portal-navigation" data-menu-panel>
+                <div class="mobile-nav-content">
+                    <nav><a href="index.html">Início</a><a href="classificados-cliente.html">Área do anunciante</a></nav>
+                    <nav class="secondary-nav" aria-label="Classificados">
+                        <a href="classificados.html?categoria=imoveis">Imóveis</a>
+                        <a href="classificados.html?categoria=veiculos">Veículos</a>
+                        <a href="classificados.html?categoria=comercios">Comércios</a>
+                    </nav>
+                    <div class="portal-header-links">
+                        <div data-socials class="portal-socials" hidden></div>
+                        <a data-announce class="portal-announce" target="_blank" rel="noopener noreferrer" hidden>Anuncie no Tribuna</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
     <main class="classifieds-layout">
         <h2 id="classifieds-title">Classificados</h2>
+        <nav id="vehicle-filters" class="vehicle-filters" aria-label="Tipos de veículos" hidden>
+            <a href="classificados.html?categoria=veiculos">Todos</a>
+            <a href="classificados.html?categoria=carros-eletricos">Carros elétricos</a>
+            <a href="classificados.html?categoria=motos-eletricas">Motos elétricas</a>
+        </nav>
         <div class="classifieds-controls">
             <div class="classified-advertiser-filter">
                 <label for="advertiser-filter">Anunciante</label>
@@ -49,8 +68,13 @@
         <nav id="commerce-category-chips" class="commerce-category-chips" aria-label="Categorias de comércio" hidden></nav>
         <div id="classifieds-container" class="classifieds-grid"><p>Carregando anúncios...</p></div>
     </main>
-    <footer><div class="container"><p>&copy; 2026 Tribuna das Cidades. Todos os direitos reservados.</p></div></footer>
+    <footer><div class="container">
+            <div data-socials class="portal-socials" hidden></div>
+            <a data-announce class="portal-announce" target="_blank" rel="noopener noreferrer" hidden>Anuncie no Tribuna</a>
+            <p>&copy; 2026 Tribuna das Cidades. Todos os direitos reservados.</p></div></footer>
     <script src="assets/js/config.js"></script>
+    <script src="assets/js/portal.js"></script>
+    <script src="assets/js/portal-public.js"></script>
     <script src="assets/js/classificados.js"></script>
 </body>
 </html>

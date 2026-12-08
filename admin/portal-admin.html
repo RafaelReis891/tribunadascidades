@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Configurações do portal | Tribuna das Cidades</title>
+    <link rel="stylesheet" href="../assets/css/site.css">
+    <link rel="stylesheet" href="../assets/css/admin.css">
+</head>
+<body class="news-admin-page">
+    <header class="admin-topbar">
+        <div class="admin-topbar-inner">
+            <a class="admin-brand" href="../index.html"><span class="admin-brand-mark">T</span><span><strong>Tribuna</strong><small>das Cidades · Administração</small></span></a>
+            <nav aria-label="Navegação administrativa">
+                <a href="index.html">Notícias</a>
+                <a href="ads.html">Publicidade</a>
+                <a href="classificados-admin.html">Classificados</a>
+                <a aria-current="page" href="portal-admin.html">Configurações</a>
+            </nav>
+        </div>
+    </header>
+    <main class="news-admin-main portal-admin" hidden>
+        <h1>Configurações do portal</h1>
+        <section class="admin-surface">
+            <h2>Redes sociais, clima e audiência</h2>
+            <form id="portal-settings">
+                <div class="portal-fields">
+                    <label class="admin-field">Facebook <input type="url" name="facebook_url"></label>
+                    <label class="admin-field">Instagram <input type="url" name="instagram_url"></label>
+                    <label class="admin-field">YouTube <input type="url" name="youtube_url"></label>
+                    <label class="admin-field">WhatsApp comercial <input type="tel" name="whatsapp" placeholder="+55 19 99999-9999"></label>
+                    <label class="admin-field">Cidade da previsão <input name="weather_city" maxlength="100" placeholder="Mogi Mirim, SP"><small>Informe as coordenadas com ponto ou vírgula.</small></label>
+                    <label class="admin-field">Latitude <input type="text" inputmode="decimal" name="weather_lat" placeholder="-22,43"></label>
+                    <label class="admin-field">Longitude <input type="text" inputmode="decimal" name="weather_lon" placeholder="-46,96"></label>
+                    <label class="admin-field">Measurement ID do GA4 <input name="analytics_id" placeholder="G-XXXXXXXXXX"></label>
+                    <label class="admin-field">Intervalo da rotação em segundos <input type="number" name="ads_rotation_seconds" min="5" max="120" required></label>
+                </div>
+                <label><input type="checkbox" name="analytics_enabled"> Ativar Google Analytics com consentimento</label>
+                <div class="portal-actions">
+                    <button type="submit" class="admin-button admin-button-primary">Salvar configurações</button>
+                    <button type="button" id="use-mogi-mirim" class="admin-button admin-button-secondary">Usar Mogi Mirim na previsão</button>
+                </div>
+                <p role="status"></p>
+            </form>
+        </section>
+        <section class="admin-surface">
+            <h2>Categorias de matérias</h2>
+            <form id="portal-categories">
+                <div class="portal-fields">
+                    <label class="admin-field">Nome <input name="name" maxlength="100" required></label>
+                    <label class="admin-field">Slug <input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="120" required></label>
+                    <label class="admin-field">Ordem <input type="number" name="sort_order" value="0" required></label>
+                </div>
+                <label><input type="checkbox" name="is_active" checked> Ativa</label>
+                <div class="portal-actions">
+                    <button class="admin-button admin-button-primary">Salvar categoria</button>
+                    <button type="reset" class="admin-button admin-button-secondary">Nova categoria</button>
+                </div>
+                <p role="status"></p>
+            </form>
+            <ul id="category-records" class="portal-records"></ul>
+        </section>
+        <section class="admin-surface">
+            <h2>Vídeos do YouTube</h2>
+            <form id="portal-videos">
+                <div class="portal-fields">
+                    <label class="admin-field">Link do vídeo <input type="url" name="youtube_url" required></label>
+                    <label class="admin-field">Título <input name="title" maxlength="180" required></label>
+                    <label class="admin-field">Descrição <textarea name="description" maxlength="2000"></textarea></label>
+                    <label class="admin-field">Ordem <input type="number" name="sort_order" value="0" required></label>
+                </div>
+                <div class="portal-actions">
+                    <label><input type="checkbox" name="is_active" checked> Ativo</label>
+                    <label><input type="checkbox" name="is_featured"> Destaque</label>
+                </div>
+                <div class="portal-actions">
+                    <button class="admin-button admin-button-primary">Salvar vídeo</button>
+                    <button type="reset" class="admin-button admin-button-secondary">Novo vídeo</button>
+                </div>
+                <p role="status"></p>
+            </form>
+            <ul id="video-records" class="portal-records"></ul>
+        </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../config/supabase.js"></script>
+    <script src="../assets/js/portal.js"></script>
+    <script src="../assets/js/portal-auth.js"></script>
+    <script src="../assets/js/portal-admin.js"></script>
+</body>
+</html>

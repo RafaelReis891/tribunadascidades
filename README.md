@@ -58,7 +58,7 @@ Em **Publicidade**, a referência para os criativos é 728 × 90 no topo, 1300 �
 
 ## Publicação e conferência
 
-O portal não usa build. Publique index.html, .htaccess e as pastas admin/, classificados/, pages/, assets/ e config/ na raiz pública do domínio. Mantenha .env.local, .git/, supabase/ e as ferramentas de desenvolvimento no ambiente de trabalho. Substitua os HTML antigos na hospedagem pelos novos diretórios para evitar cópias desatualizadas.
+O portal não usa build. Publique index.html, .htaccess e as pastas admin/, classificados/, pages/, assets/ e config/ na pasta pública do portal. Para publicação em um subdiretório como /tribunadascidades/, coloque o .htaccess na própria pasta tribunadascidades, ao lado de index.html. Mantenha .env.local, .git/, supabase/ e as ferramentas de desenvolvimento no ambiente de trabalho. Substitua os HTML antigos na hospedagem pelos novos diretórios para evitar cópias desatualizadas.
 
 No Apache, o [.htaccess](.htaccess) precisa estar habilitado, com mod_rewrite e permissão para as diretivas usadas. As URLs antigas com e sem extensão são encaminhadas aos novos caminhos, preservando parâmetros como id e categoria. A rota curta /categoria/mogi-mirim também é encaminhada para a categoria correspondente. Se usar outro servidor, reproduza os redirecionamentos e as regras de proteção nele.
 

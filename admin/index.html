@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101a2c">
+    <title>Administração de notícias | Tribuna das Cidades</title>
+    <link rel="stylesheet" href="https://cdn.quilljs.com/1.3.6/quill.snow.css">
+    <link rel="stylesheet" href="../assets/css/site.css">
+    <link rel="stylesheet" href="../assets/css/admin.css">
+</head>
+<body class="news-admin-page">
+    <header class="admin-topbar">
+        <div class="admin-topbar-inner">
+            <a class="admin-brand" href="../index.html" aria-label="Tribuna das Cidades, portal">
+                <span class="admin-brand-mark">T</span>
+                <span><strong>Tribuna</strong><small>das Cidades · Administração</small></span>
+            </a>
+            <nav aria-label="Navegação administrativa">
+                <a href="index.html" aria-current="page">Notícias</a>
+                <a class="admin-nav-ads" href="ads.html">Publicidade</a>
+                <a href="classificados-admin.html">Classificados</a>
+                <a href="portal-admin.html">Configurações</a>
+            </nav>
+        </div>
+    </header>
+
+    <main hidden class="news-admin-main">
+        <div class="news-admin-heading">
+            <div><p class="admin-eyebrow">CENTRAL DE CONTEÚDO</p><h1>Nova notícia</h1><p>Prepare o texto e os detalhes para publicar no portal.</p></div>
+            <a class="admin-quick-link" href="ads.html">📢 Gerenciar banners e publicidade <span>→</span></a>
+        </div>
+
+        <div class="news-admin-layout">
+            <section class="admin-surface news-editor-surface" aria-labelledby="article-content-heading">
+                <div class="admin-section-heading"><div><p class="admin-step">01 · CONTEÚDO</p><h2 id="article-content-heading">Texto da notícia</h2></div></div>
+                <div class="admin-field">
+                    <label for="title">Título principal</label>
+                    <input type="text" id="title" maxlength="180" placeholder="Escreva um título claro e direto">
+                </div>
+                <div class="admin-field">
+                    <label for="subtitle">Subtítulo <span>Opcional</span></label>
+                    <input type="text" id="subtitle" maxlength="240" placeholder="Uma linha para resumir o principal">
+                </div>
+                <div class="admin-field admin-article-field">
+                    <label for="editor-container">Corpo da notícia</label>
+                    <div id="editor-container"><p>Comece a escrever sua matéria aqui...</p></div>
+                    <small>Use a barra de ferramentas para títulos, listas, links e imagens no texto.</small>
+                </div>
+            </section>
+
+            <aside class="admin-side-column">
+                <section class="admin-surface" aria-labelledby="article-details-heading">
+                    <div class="admin-section-heading"><div><p class="admin-step">02 · PUBLICAÇÃO</p><h2 id="article-details-heading">Detalhes</h2></div></div>
+                    <div class="admin-field">
+                        <label for="category">Categoria ou cidade</label>
+                        <select id="category" required><option value="">Carregando categorias…</option></select>
+                    </div>
+                    <div class="admin-field">
+                        <label for="thumbnail-input">Imagem de capa <span>Opcional</span></label>
+                        <label class="admin-file-picker" for="thumbnail-input"><span class="admin-upload-icon">↑</span><span><strong>Escolher imagem</strong><small>PNG, JPG ou WebP</small></span></label>
+                        <input class="admin-visually-hidden" type="file" id="thumbnail-input" accept="image/png,image/jpeg,image/webp">
+                        <img id="thumbnail-preview" alt="Prévia da imagem de capa">
+                        <small>Aparece no topo da matéria e nos cards do portal.</small>
+                    </div>
+                </section>
+                <section class="admin-publish-card">
+                    <p class="admin-step">PRONTO PARA PUBLICAR?</p>
+                    <p>Você pode salvar como rascunho ou publicar imediatamente.</p>
+                    <button type="button" id="btn-publish" class="admin-button admin-button-primary">Publicar notícia <span>→</span></button>
+                    <button type="button" id="btn-draft" class="admin-button admin-button-secondary">Salvar rascunho</button>
+                </section>
+            </aside>
+        </div>
+        <section id="article-social" class="admin-surface" aria-labelledby="article-social-title" hidden>
+            <h2 id="article-social-title">Compartilhar nas redes sociais</h2>
+            <p>Copie a legenda, abra a rede desejada e publique com a conta do jornal.</p>
+            <div class="portal-fields">
+                <label class="admin-field">Legenda <textarea id="social-caption" rows="5"></textarea></label>
+                <label class="admin-field">Hashtags <input id="social-hashtags" placeholder="#TribunaDasCidades"></label>
+                <label class="admin-field">Link da matéria <input id="social-article-url" readonly></label>
+            </div>
+            <div class="portal-actions">
+                <button type="button" id="copy-social-caption" class="admin-button admin-button-secondary">Copiar legenda e link</button>
+                <a id="social-cover" target="_blank" rel="noopener noreferrer" hidden>Abrir imagem de capa</a>
+            </div>
+            <div class="portal-actions">
+                <a id="social-facebook" target="_blank" rel="noopener noreferrer">Compartilhar no Facebook</a>
+                <a id="social-instagram" target="_blank" rel="noopener noreferrer">Abrir Instagram</a>
+            </div>
+            <p id="social-share-status" role="status"></p>
+        </section>
+        <div id="status-msg" class="admin-status-message" role="status" aria-live="polite"></div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+    <script src="../config/supabase.js"></script>
+    <script src="../assets/js/portal.js"></script>
+    <script src="../assets/js/portal-auth.js"></script>
+    <script src="../assets/js/portal-share.js"></script>
+    <script src="../assets/js/admin.js"></script>
+</body>
+</html>

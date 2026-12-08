@@ -1,20 +1,21 @@
-# Define o arquivo padrão
 DirectoryIndex index.html
-
-# Ativa o motor de reescrita
 RewriteEngine On
 
-# Redireciona URLs com .html para sem .html (SEO)
-RewriteCond %{THE_REQUEST} /([^.]+)\.html [NC]
-RewriteRule ^ /%1 [NC,L,R=301]
+# Impede leitura de arquivos locais e do código de infraestrutura.
+RewriteRule (?:^|/)\.env(?:\.[^/]*)?$ - [F,L,NC]
+RewriteRule ^(?:\.git|supabase)(?:/|$) - [F,L,NC]
 
-# Remove extensão .html internamente (para links sem .html funcionarem)
-RewriteCond %{REQUEST_FILENAME} !-f
+# Compatibilidade com endereços publicados antes da reorganização.
+RewriteCond %{THE_REQUEST} "\s/(?:[^/?\s]+/)*index(?:\.html)?(?:[?\s])" [NC]
+RewriteRule ^index(?:\.html)?$ ./ [R=301,L,NC]
+RewriteRule ^admin\.html$ admin/ [R=301,L,NC]
+RewriteRule ^(ads|portal-admin|classificados-admin)(?:\.html)?$ admin/$1.html [R=301,L]
+RewriteRule ^classificados\.html$ classificados/ [R=301,L,NC]
+RewriteRule ^classificados-(cadastro|cliente)(?:\.html)?$ classificados/$1.html [R=301,L]
+RewriteRule ^(categoria|noticia)(?:\.html)?$ pages/$1.html [R=301,L]
+RewriteRule ^categoria/([a-zA-Z0-9_-]+)/?$ pages/categoria.html?cidade=$1 [R=301,L,QSA]
+
+# Redireciona a forma sem extensão para páginas reais nos novos diretórios.
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}.html -f
-RewriteRule ^(.+)$ $1.html [L,QSA]
-
-# Transforma /categoria/mogi-guacu em /categoria.html?cidade=mogi-guacu
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^categoria/([^/]+)/?$ categoria.html?cidade=$1 [L,QSA]
+RewriteRule ^((?:admin|classificados|pages|tools)/[a-zA-Z0-9_-]+)$ $1.html [R=301,L]

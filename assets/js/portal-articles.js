@@ -13,7 +13,7 @@ function criarCardNoticia(noticia, categories) {
     const badge = Portal.element('span', category || 'Notícia', 'categoria');
     const titulo = Portal.element('h3');
     const link = Portal.element('a', noticia.title || 'Notícia sem título');
-    link.href = 'noticia.html?id=' + encodeURIComponent(noticia.id);
+    link.href = new URL('pages/noticia.html?id=' + encodeURIComponent(noticia.id), PORTAL_BASE_URL).href;
     titulo.append(link);
     const date = new Date(noticia.published_at).toLocaleDateString('pt-BR');
     const meta = Portal.element('div', '📅 ' + date + ' | ✍️ Tribuna das Cidades', 'meta');
@@ -33,7 +33,7 @@ async function carregarDestaqueCidade(city) {
         return;
     }
     city.querySelector('h4').textContent = category.name;
-    city.querySelector('.veja-mais').href = 'categoria.html?cidade=' + encodeURIComponent(category.slug);
+    city.querySelector('.veja-mais').href = new URL('pages/categoria.html?cidade=' + encodeURIComponent(category.slug), PORTAL_BASE_URL).href;
     const { data, error } = await consultaNoticias(category)
         .order('published_at', { ascending: false }).order('id', { ascending: false }).limit(1);
     if (error || !data?.length) {
@@ -43,7 +43,7 @@ async function carregarDestaqueCidade(city) {
     const item = Portal.element('div', '', 'mini-news');
     const title = Portal.element('h5');
     const link = Portal.element('a', data[0].title || 'Notícia');
-    link.href = 'noticia.html?id=' + encodeURIComponent(data[0].id);
+    link.href = new URL('pages/noticia.html?id=' + encodeURIComponent(data[0].id), PORTAL_BASE_URL).href;
     title.append(link);
     item.append(title, Portal.element('span', new Date(data[0].published_at).toLocaleDateString('pt-BR'), 'data'));
     target.replaceChildren(item);

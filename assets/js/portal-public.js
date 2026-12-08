@@ -1,17 +1,43 @@
 async function iniciarNavegacaoPortal() {
-    const nav = document.querySelector('[data-news-nav]');
-    if (!nav) return;
+    const cities = document.querySelector('[data-news-group="cities"]');
+    const sections = document.querySelector('[data-news-group="sections"]');
+    if (!cities || !sections) return;
+
+    const params = new URL(location.href).searchParams;
+    const citySlugs = [...cities.querySelectorAll('a')].map(link => new URL(link.href).searchParams.get('cidade'));
     const categories = await Portal.getCategories();
-    const current = new URL(location.href).searchParams.get('cidade');
-    const selected = current ? await Portal.getCategory(current) : null;
-    const next = nav.querySelector('[data-advertiser-area]');
-    nav.querySelectorAll('a[href^="categoria.html"]').forEach(link => link.remove());
-    categories.filter(item => item.is_active).forEach(item => {
+    const current = params.get('cidade') ||
+        (location.pathname.endsWith('/categoria.html') ? params.get('categoria') : null);
+    const [knownCities, selected] = await Promise.all([
+        Promise.all(citySlugs.map(slug => categories.find(item => item.slug === slug) || Portal.getCategory(slug))),
+        current ? Portal.getCategory(current) : null
+    ]);
+    const cityRoutes = new Set(knownCities.filter(Boolean).map(item => item.slug));
+    const lists = { cities: document.createDocumentFragment(), sections: document.createDocumentFragment() };
+    for (const item of categories.filter(category => category.is_active)) {
         const link = Portal.element('a', item.name);
-        link.href = 'categoria.html?cidade=' + encodeURIComponent(item.slug);
+        link.href = new URL('pages/categoria.html?cidade=' + encodeURIComponent(item.slug), PORTAL_BASE_URL).href;
         if (selected?.slug === item.slug) link.setAttribute('aria-current', 'page');
-        nav.insertBefore(link, next);
-    });
+        lists[cityRoutes.has(item.slug) ? 'cities' : 'sections'].append(link);
+    }
+
+    for (const [panel, links] of [[cities, lists.cities], [sections, lists.sections]]) {
+        panel.closest('[data-nav-group]').hidden = !links.childElementCount;
+        panel.replaceChildren(links);
+    }
+}
+
+function marcarClassificadoAtual() {
+    const nav = document.querySelector('[data-classified-nav]');
+    if (!nav) return;
+    const first = new URL(nav.querySelector('a').href);
+    const locationPath = path => path.replace(/index\.html$/, '').replace(/\/$/, '');
+    if (locationPath(first.pathname) !== locationPath(location.pathname)) return;
+    const value = new URL(location.href).searchParams.get('categoria');
+    const category = ['carros-eletricos', 'motos-eletricas'].includes(value) ? 'veiculos' : value;
+    for (const link of nav.querySelectorAll('a')) {
+        if (new URL(link.href).searchParams.get('categoria') === category) link.setAttribute('aria-current', 'page');
+    }
 }
 
 function montarRedes(alvo, settings) {
@@ -24,7 +50,7 @@ function montarRedes(alvo, settings) {
         link.rel = 'noopener noreferrer';
         link.setAttribute('aria-label', label);
         const icon = Portal.element('img');
-        icon.src = 'assets/icons/' + key + '.svg';
+        icon.src = new URL('assets/icons/' + key + '.svg', PORTAL_BASE_URL).href;
         icon.alt = '';
         icon.width = 20;
         icon.height = 20;
@@ -112,4 +138,5 @@ function configurarAnalytics({ analytics_enabled, analytics_id }) {
 }
 
 iniciarNavegacaoPortal();
+marcarClassificadoAtual();
 iniciarAparenciaPortal();

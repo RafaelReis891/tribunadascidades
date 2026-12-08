@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel do anunciante | Tribuna das Cidades</title><link rel="stylesheet" href="../assets/css/site.css">
+    <link rel="stylesheet" href="../assets/css/classificados-cliente.css">
+    <script src="../assets/js/mobile-nav.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header>
+        <div class="container" data-mobile-nav>
+            <h1>Tribuna <span>das Cidades</span></h1>
+            <button type="button" class="mobile-nav-toggle" data-menu-toggle
+                aria-label="Abrir menu de navegação" aria-expanded="false" aria-controls="portal-navigation">
+                <span class="mobile-nav-icon" aria-hidden="true"></span>
+            </button>
+            <div class="mobile-nav-panel" id="portal-navigation" data-menu-panel>
+                <div class="mobile-nav-content">
+                    <nav><a href="../index.html">Início</a><a href="index.html?categoria=imoveis">Ver classificados</a><a href="cadastro.html">Entrar / cadastro</a></nav>
+                </div>
+            </div>
+        </div>
+    </header>
+    <main class="classified-form-page client-workspace">
+        <section id="client-login" class="classified-panel">
+            <h2>Painel do anunciante</h2><p>Entre para cadastrar e editar seus anúncios.</p>
+            <form id="client-login-form" class="classified-form">
+                <label>E-mail<input id="client-email" type="email" autocomplete="email" required></label>
+                <label>Senha<input id="client-password" type="password" autocomplete="current-password" required></label>
+                <button class="btn btn-primary" type="submit">Entrar</button>
+            </form>
+            <p><a href="cadastro.html">Ainda não tem acesso? Solicite seu cadastro.</a></p>
+            <div id="login-message" class="classified-message" aria-live="polite"></div>
+        </section>
+
+        <section id="client-dashboard" class="classified-panel" hidden>
+            <div class="classified-dashboard-header">
+                <div>
+                    <h2>Painel do anunciante</h2>
+                    <p id="client-account-summary"></p>
+                </div>
+                <div class="classified-form-actions">
+                    <a id="client-portal-admin" class="btn btn-secondary" href="../admin/portal-admin.html" hidden>Abrir administração do portal</a>
+                    <button id="client-logout" class="btn btn-secondary" type="button">Sair</button>
+                </div>
+            </div>
+            <div id="client-status-message" class="classified-message" role="status"></div>
+            <div id="client-feedback" class="classified-message" role="status"></div>
+            <div id="client-overview" hidden>
+                <dl class="client-summary" aria-label="Resumo dos anúncios">
+                    <div><dt>Total</dt><dd id="client-count-total">0</dd></div>
+                    <div data-ad-state="active"><dt>Ativos</dt><dd id="client-count-active">0</dd></div>
+                    <div data-ad-state="expired"><dt>Vencidos</dt><dd id="client-count-expired">0</dd></div>
+                    <div data-ad-state="draft"><dt>Rascunhos</dt><dd id="client-count-draft">0</dd></div>
+                    <div data-ad-state="inactive"><dt>Indisponíveis</dt><dd id="client-count-inactive">0</dd></div>
+                </dl>
+
+                <div class="client-workspace-grid">
+                    <section class="client-section" aria-labelledby="client-ads-title">
+                        <div class="client-list-toolbar">
+                            <h3 id="client-ads-title" tabindex="-1">Meus anúncios</h3>
+                            <button id="client-new-ad" class="btn btn-primary" type="button" aria-haspopup="dialog" disabled>Novo anúncio</button>
+                        </div>
+                        <label class="client-ad-filter">Status
+                            <select id="client-ad-filter">
+                                <option value="all">Todos os anúncios</option>
+                                <option value="active">Ativos</option>
+                                <option value="expired">Vencidos</option>
+                                <option value="draft">Rascunhos</option>
+                                <option value="inactive">Indisponíveis</option>
+                            </select>
+                        </label>
+                        <div id="client-ads-list" class="client-ads-list"></div>
+                    </section>
+
+                    <aside class="client-workspace-side">
+                        <section class="client-section" aria-labelledby="client-quotas-title">
+                            <h3 id="client-quotas-title">Vagas contratadas</h3>
+                            <div id="client-quotas" class="quota-list"></div>
+                        </section>
+                        <details class="client-section client-brand-settings">
+                            <summary>Identidade do anunciante</summary>
+                            <div class="client-branding">
+                                <p>Essa logo aparece junto aos seus anúncios.</p>
+                                <img id="client-logo-preview" class="client-logo-preview" alt="Logo do anunciante" hidden>
+                                <label>Logo<input id="client-logo-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+                                <button id="save-client-logo" class="btn btn-secondary" type="button">Atualizar logo</button>
+                                <div id="logo-message" class="classified-message" aria-live="polite"></div>
+                            </div>
+                        </details>
+                    </aside>
+                </div>
+            </div>
+        </section>
+
+        <dialog id="client-ad-dialog" class="client-ad-dialog" aria-labelledby="ad-form-title">
+            <div class="client-dialog-heading">
+                <h2 id="ad-form-title">Novo anúncio</h2>
+                <button id="close-ad-dialog" class="btn btn-secondary" type="button" aria-label="Fechar formulário">×</button>
+            </div>
+            <form id="classified-ad-form" class="classified-form">
+                <fieldset id="client-ad-fields">
+                    <label>Categoria<select id="ad-category" required></select></label>
+                    <label>Título<input id="ad-title" type="text" maxlength="160" required autofocus></label>
+                    <label>Descrição<textarea id="ad-description" rows="5" maxlength="5000"></textarea></label>
+                    <div class="classified-form-grid">
+                        <label id="ad-price-label">Preço (R$)<input id="ad-price" type="number" min="0" step="0.01" placeholder="350000"></label>
+                        <label>Cidade<input id="ad-city" type="text" maxlength="100" placeholder="Ex.: Mogi Mirim"></label>
+                    </div>
+                    <label>Bairro<input id="ad-neighborhood" type="text" maxlength="100" placeholder="Ex.: Centro"></label>
+                    <div id="commerce-product-details" class="commerce-product-details" hidden>
+                        <label>Categoria do produto<select id="ad-product-category" required><option value="">Selecione</option><option value="alimentos">Alimentos e bebidas</option><option value="mercados">Mercados e mercearias</option><option value="restaurantes">Restaurantes e lanchonetes</option><option value="padarias">Padarias e cafés</option><option value="moda">Moda e acessórios</option><option value="casa">Casa e decoração</option><option value="eletronicos">Eletrônicos</option><option value="beleza">Beleza e cuidados</option><option value="saude">Saúde e bem-estar</option><option value="automotivo">Automotivo</option><option value="pets">Pets</option><option value="servicos">Serviços</option><option value="outros">Outros</option></select></label>
+                        <div class="classified-form-grid">
+                            <label>Preço normal (R$)<input id="ad-original-price" type="number" min="0" step="0.01" placeholder="Opcional"></label>
+                            <label>Oferta válida até<input id="ad-offer-ends" type="date"><small>Deixe em branco para um produto sem prazo de oferta.</small></label>
+                        </div>
+                    </div>
+                    <div id="property-details" class="classified-form-grid">
+                        <label>Tipo de imóvel<select id="ad-property-type"><option value="">Selecione</option><option>Casa</option><option>Apartamento</option><option>Terreno</option><option>Comercial</option><option>Rural</option><option>Outro</option></select></label>
+                        <label>Quartos<input id="ad-bedrooms" type="number" min="0" max="99" step="1"></label>
+                        <label>Vagas de garagem<input id="ad-parking" type="number" min="0" max="99" step="1"></label>
+                    </div>
+                    <label>WhatsApp com DDD<input id="ad-whatsapp" type="tel" maxlength="24" placeholder="Ex.: 5519999999999"></label>
+                    <label>Fotos do anúncio (até 6)<input id="ad-images" type="file" accept="image/png,image/jpeg,image/webp" multiple><small>Você pode manter as fotos atuais, remover alguma ou adicionar novas até completar 6.</small></label>
+                    <div id="ad-image-preview" class="ad-image-preview"></div>
+                    <label>Publicação<select id="ad-status"><option value="draft">Salvar como rascunho</option><option value="published">Publicar anúncio</option></select></label>
+                </fieldset>
+                <div class="client-dialog-footer">
+                    <div id="ad-form-message" class="classified-message" role="status"></div>
+                    <div class="classified-form-actions">
+                        <button id="cancel-edit" class="btn btn-secondary" type="button">Cancelar</button>
+                        <button id="save-client-ad" class="btn btn-primary" type="submit">Salvar anúncio</button>
+                    </div>
+                </div>
+            </form>
+        </dialog>
+    </main>
+    <script src="../config/supabase.js"></script><script src="../assets/js/classificados-cliente.js"></script>
+</body></html>

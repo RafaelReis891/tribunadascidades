@@ -198,3 +198,92 @@
 .portal-logout { color: #e2e8f0; background: transparent; border: 1px solid #526079; border-radius: 6px; padding: .4rem .65rem; cursor: pointer; }
 #article-social { margin-top: 1rem; }
 #status-msg:not(:empty) { display: block; }
+
+/* Gestão de contratos dos classificados. */
+.classified-admin-page .admin-summary-grid article {
+    border-top: 3px solid var(--contract-accent, #61758d);
+    background: #f8fafc;
+}
+
+.classified-admin-page .status-pending { --contract-accent: #bf8a24; }
+.classified-admin-page .status-active { --contract-accent: #228052; }
+.classified-admin-page .status-expired { --contract-accent: #bd6530; }
+.classified-admin-page .status-suspended { --contract-accent: #b8424c; }
+
+.classified-admin-page details.admin-client-card {
+    display: block;
+    padding: 0;
+    border-left: 3px solid var(--contract-accent, #61758d);
+    overflow: hidden;
+}
+
+.classified-admin-page .admin-client-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    gap: .5rem 1rem;
+    padding: .8rem 1rem;
+    list-style: none;
+    cursor: pointer;
+}
+
+.classified-admin-page .admin-client-heading::-webkit-details-marker { display: none; }
+.classified-admin-page .admin-client-heading:has(.admin-client-logo) { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+.classified-admin-page .admin-client-heading:hover,
+.classified-admin-page details[open] > .admin-client-heading { background: #f7f9fc; }
+
+.admin-client-identity { display: grid; min-width: 0; gap: .15rem; overflow-wrap: anywhere; }
+.admin-client-identity strong { color: #172033; font-size: .97rem; line-height: 1.3; }
+.admin-client-identity > span, .admin-client-validity { color: #59667b; font-size: .78rem; }
+.admin-client-validity { white-space: nowrap; }
+.admin-client-manage { display: inline-flex; align-items: center; gap: .55rem; font-size: .78rem; font-weight: 700; color: #344056; white-space: nowrap; }
+.admin-client-manage::after {
+    content: "";
+    width: .45em;
+    height: .45em;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-.15em) rotate(45deg);
+}
+.admin-client-card[open] .admin-client-manage::after { transform: translateY(.15em) rotate(225deg); }
+
+.admin-client-editor {
+    display: grid;
+    gap: .85rem;
+    padding: 1rem;
+    border-top: 1px solid #e5e9ef;
+}
+
+.admin-client-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.admin-client-editor .admin-client-actions { justify-content: space-between; border-top: 1px solid #e9edf2; padding-top: .85rem; }
+.classified-admin-page .admin-client-editor .btn-danger { background: #fff; color: #9a3338; border: 1px solid #e6c4c7; }
+.classified-admin-page .admin-client-editor .btn-danger:hover { background: #fcebec; }
+
+.admin-delete-dialog {
+    width: min(calc(100% - 2rem), 30rem);
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1.25rem;
+    border: 1px solid #dce2ea;
+    border-radius: .7rem;
+    background: #fff;
+    color: #344056;
+    box-shadow: 0 14px 45px #101a2c4d;
+}
+.admin-delete-dialog::backdrop { background: #101a2c99; }
+.admin-delete-dialog h2 { color: #172033; font-size: 1.25rem; }
+.admin-delete-target { margin: .55rem 0 .25rem; color: #172033; font-weight: 700; overflow-wrap: anywhere; }
+.admin-delete-dialog .admin-client-actions { justify-content: flex-end; margin-top: 1rem; }
+.classified-admin-page .admin-delete-dialog .btn-danger { background: #ac2430; }
+
+@media (max-width: 680px) {
+    .classified-admin-page .admin-client-heading,
+    .classified-admin-page .admin-client-heading:has(.admin-client-logo) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: .45rem .7rem;
+        padding: .75rem;
+    }
+    .classified-admin-page .admin-client-heading .admin-client-logo { grid-row: 1; grid-column: 1 / -1; }
+    .classified-admin-page .admin-client-heading .admin-status-badge { margin-left: 0; justify-self: end; }
+    .admin-client-validity, .admin-client-manage { white-space: normal; }
+    .admin-client-manage { justify-self: end; text-align: right; }
+}

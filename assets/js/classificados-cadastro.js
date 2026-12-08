@@ -7,7 +7,7 @@ document.getElementById('login-form').addEventListener('submit', async event => 
     const password = document.getElementById('login-password').value;
     const { error } = await db.auth.signInWithPassword({ email, password });
     if (error) { showAuthMessage(`Não foi possível entrar: ${error.message}`, 'error'); return; }
-    location.href = 'classificados-cliente.html';
+    location.href = 'cliente.html';
 });
 
 document.getElementById('signup-form').addEventListener('submit', async event => {

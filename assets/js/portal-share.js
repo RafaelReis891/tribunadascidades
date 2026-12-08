@@ -5,7 +5,7 @@ const socialUrl = document.getElementById('social-article-url');
 const socialStatus = document.getElementById('social-share-status');
 
 function prepararCompartilhamento({ id, title, summary, image }) {
-    const url = new URL('noticia.html', location.href);
+    const url = new URL('pages/noticia.html', PORTAL_BASE_URL);
     url.searchParams.set('id', id);
     socialCaption.value = [title, summary].filter(Boolean).join('\n\n');
     socialHashtags.value = '';

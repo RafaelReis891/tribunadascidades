@@ -52,15 +52,11 @@ function montarAnuncio(anuncio) {
     if (anuncio.category === 'comercios' && anuncio.product_category) {
         const tag = document.createElement('span'); tag.className = 'commerce-product-tag'; tag.textContent = CATEGORIAS_COMERCIO[anuncio.product_category] || anuncio.product_category; corpo.appendChild(tag);
     }
-    if (anuncio.offer_ends_at && anuncio.offer_ends_at >= new Date().toISOString().slice(0, 10)) {
+    if (anuncio.category === 'comercios' && anuncio.offer_ends_at) {
         const offer = document.createElement('span'); offer.className = 'commerce-offer-tag'; offer.textContent = 'Oferta especial'; corpo.appendChild(offer);
     }
-    const ofertaExpirada = anuncio.category === 'comercios' && anuncio.offer_ends_at && anuncio.offer_ends_at < new Date().toISOString().slice(0, 10);
-    const precoExibido = ofertaExpirada && anuncio.original_price
-        ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(anuncio.original_price)
-        : anuncio.price;
-    if (precoExibido) { const preco = document.createElement('p'); preco.className = 'classified-price'; preco.textContent = precoExibido; corpo.appendChild(preco); }
-    if (!ofertaExpirada && anuncio.category === 'comercios' && anuncio.original_price && Number(anuncio.original_price) > Number(anuncio.price_amount || 0)) {
+    if (anuncio.price) { const preco = document.createElement('p'); preco.className = 'classified-price'; preco.textContent = anuncio.price; corpo.appendChild(preco); }
+    if (anuncio.category === 'comercios' && anuncio.original_price && Number(anuncio.original_price) > Number(anuncio.price_amount || 0)) {
         const oldPrice = document.createElement('p'); oldPrice.className = 'commerce-original-price';
         oldPrice.textContent = `De ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(anuncio.original_price)}`;
         corpo.insertBefore(oldPrice, corpo.querySelector('.classified-price'));
@@ -86,9 +82,6 @@ function montarAnuncio(anuncio) {
 }
 
 function obterPrecoNumerico(anuncio) {
-    if (anuncio.category === 'comercios' && anuncio.offer_ends_at && anuncio.offer_ends_at < new Date().toISOString().slice(0, 10) && anuncio.original_price != null) {
-        return Number(anuncio.original_price);
-    }
     if (anuncio.price_amount !== null && anuncio.price_amount !== undefined) return Number(anuncio.price_amount);
     if (!anuncio.price) return null;
     let texto = anuncio.price.replace(/[^0-9,.-]/g, '');
@@ -127,14 +120,16 @@ async function carregarClassificados() {
     const vehicleFilters = document.getElementById('vehicle-filters');
     vehicleFilters.hidden = slug !== 'veiculos' && !vehicleSlugs.includes(slug);
     if (!vehicleFilters.hidden) {
-        const current = vehicleFilters.querySelector('a[href="classificados.html?categoria=' + slug + '"]');
+        const current = vehicleFilters.querySelector('a[href="index.html?categoria=' + slug + '"]');
         current?.setAttribute('aria-current', 'page');
     }
     const groups = slug === 'veiculos' ? vehicleSlugs : [slug];
     const results = await Promise.all(groups.map(category => db.rpc('classified_public_ads', { p_category: category })
         .order('created_at', { ascending: false }).limit(1000)));
     const error = results.find(result => result.error)?.error;
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date());
     const data = results.flatMap(result => result.data || [])
+        .filter(ad => ad.category !== 'comercios' || !ad.offer_ends_at || ad.offer_ends_at >= today)
         .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     container.replaceChildren();
     if (error) { console.error(error); container.textContent = 'Não foi possível carregar os anúncios.'; filterControl.hidden = true; return; }
@@ -215,7 +210,7 @@ async function carregarClassificados() {
         const sort = document.getElementById('sort-filter').value;
         const commerceSort = document.getElementById('commerce-sort').value;
         filtered.sort((a, b) => slug === 'comercios' && commerceSort === 'offer'
-            ? Number(Boolean(b.ad.offer_ends_at && b.ad.offer_ends_at >= new Date().toISOString().slice(0, 10))) - Number(Boolean(a.ad.offer_ends_at && a.ad.offer_ends_at >= new Date().toISOString().slice(0, 10))) || new Date(b.ad.created_at) - new Date(a.ad.created_at)
+            ? Number(Boolean(b.ad.offer_ends_at)) - Number(Boolean(a.ad.offer_ends_at)) || new Date(b.ad.created_at) - new Date(a.ad.created_at)
             : slug === 'comercios' && commerceSort === 'price-asc' ? ((a.price ?? Number.MAX_VALUE) - (b.price ?? Number.MAX_VALUE))
             : slug === 'comercios' && commerceSort === 'price-desc' ? ((b.price ?? -1) - (a.price ?? -1))
             : sort === 'price-asc'

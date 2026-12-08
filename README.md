@@ -1,62 +1,67 @@
 # Tribuna das Cidades
 
-Site estático em HTML, CSS e JavaScript, com Supabase para notícias, publicidade e classificados.
+Portal estático em HTML, CSS e JavaScript. O Supabase armazena notícias, categorias, vídeos, anúncios e classificados e cuida da autenticação dos painéis.
 
 ## Estrutura
 
 ```text
-/
-├── index.html, categoria.html, noticia.html   Páginas do portal
-├── admin.html                                 Editor de notícias
-├── ads.html                                   Gestão de publicidade
-├── classificados*.html                        Vitrine e painéis de classificados
+tribuna-das-cidades/
+├── index.html                       Página inicial
+├── pages/                           Categoria e leitura de notícia
+├── admin/                           Notícias, publicidade, configurações e classificados
+├── classificados/                   Vitrine, cadastro e área do anunciante
 ├── assets/
-│   ├── css/site.css                           Estilos do portal e das páginas públicas
-│   ├── css/admin.css                          Estilos isolados dos painéis administrativos
-│   ├── js/                                    Aplicação, páginas e configuração do Supabase
-│   └── images/                                Logos e imagens locais
-├── supabase/                                  Esquema, migrações e dados de demonstração
-└── tools/                                     Páginas auxiliares de diagnóstico
+│   ├── css/                         Estilos do portal e dos painéis
+│   ├── js/                          Código das páginas e módulos compartilhados
+│   ├── images/                      Imagens locais
+│   └── icons/                       Ícones das redes sociais
+├── config/
+│   └── supabase.js                  Configuração pública do cliente Supabase
+├── supabase/
+│   ├── migrations/manual/           SQLs históricos numerados para o SQL Editor
+│   ├── seeds/                       Dados de demonstração
+│   ├── functions/portal-weather/    Edge Function da previsão do tempo
+│   └── config.toml                   Configuração da Edge Function
+├── tools/                           Ferramentas de desenvolvimento
+├── .htaccess                         Rotas antigas e proteção de arquivos no Apache
+└── .env.local                        Variáveis locais ignoradas pelo Git
 ```
 
-As páginas HTML permanecem na raiz para manter os endereços existentes. Os arquivos de interface agora ficam agrupados em `assets/`; atualize essa pasta junto com as páginas quando publicar uma versão.
+## Endereços e módulos
 
-## Páginas principais
+| Área | Endereço | Código principal |
+| --- | --- | --- |
+| Página inicial | / | assets/js/script.js e módulos portal-* |
+| Categorias | /pages/categoria.html?cidade=... | assets/js/categoria.js |
+| Matérias | /pages/noticia.html?id=... | assets/js/noticia.js |
+| Editor de notícias | /admin/ | assets/js/admin.js |
+| Configurações | /admin/portal-admin.html | assets/js/portal-admin.js |
+| Publicidade | /admin/ads.html | assets/js/ads.js |
+| Gestão de classificados | /admin/classificados-admin.html | assets/js/classificados-admin.js |
+| Vitrine | /classificados/index.html?categoria=... | assets/js/classificados.js |
+| Cadastro | /classificados/cadastro.html | assets/js/classificados-cadastro.js |
+| Área do anunciante | /classificados/cliente.html | assets/js/classificados-cliente.js |
 
-- `index.html`: início e notícias recentes.
-- `categoria.html`: listagem de notícias por categoria.
-- `noticia.html`: leitura de uma notícia.
-- `admin.html`: editor para criar notícias.
-- `ads.html`: administração de espaços publicitários.
-- `classificados.html?categoria=...`: vitrine pública de anúncios.
-- `classificados-admin.html`: gestão de anunciantes, contratos e vagas.
-- `classificados-cliente.html`: painel de cada anunciante.
-- `classificados-cadastro.html`: entrada e solicitação de acesso.
+A navegação pública usa assets/js/portal-public.js e assets/js/mobile-nav.js. O cliente do Supabase e a resolução de endereços compartilhados ficam em [config/supabase.js](config/supabase.js). Use ali somente a URL do projeto e a chave publishable ou anon. Guarde variáveis de desenvolvimento em .env.local e segredos da previsão no Supabase.
 
-## Supabase
+## Banco e integrações
 
-O cliente público do Supabase está configurado em `assets/js/config.js`. Scripts SQL, migrações e instruções ficam em `supabase/`; aplique as migrações correspondentes no SQL Editor antes de usar os recursos que adicionam.
+Veja a [ordem, a correspondência e os pré-requisitos dos SQLs](supabase/migrations/README.md). A reorganização dos arquivos não é uma nova migração. Os arquivos históricos continuam destinados a execução manual quando a alteração ainda estiver pendente.
 
-## Publicação
+O portal usa as tabelas existentes articles e ads, o bucket news-images e o perfil administrativo dos classificados. O [guia dos classificados](supabase/COMO-CONFIGURAR-CLASSIFICADOS.md) explica o cadastro e a liberação de acesso. Em **Configurações**, administre categorias, vídeos, redes sociais, WhatsApp, cidade da previsão, GA4 e o intervalo da rotação de banners.
 
-Não há etapa de build: publique os arquivos mantendo a estrutura relativa das pastas. A página `tools/teste-admin.html` é um utilitário manual e não faz parte do fluxo normal do portal.
+A previsão usa a [função portal-weather](supabase/functions/portal-weather/index.ts), com a configuração em [supabase/config.toml](supabase/config.toml). O secret PORTAL_WEATHER_USER_AGENT identifica o portal para o MET Norway e deve incluir um contato válido. A função é pública e usa o cache indicado pelo provedor. [Termos do MET Norway](https://docs.api.met.no/doc/TermsOfService) · [Publicação de Edge Functions](https://supabase.com/docs/guides/functions/deploy)
 
-## Melhorias do portal
+O GA4 usa o ID de medição do painel e é carregado após o consentimento. O compartilhamento editorial gera legenda, link e acesso à imagem para publicação manual nas redes. O portal usa **Veículos** para reunir os anúncios de carros e motos, com as categorias originais disponíveis como filtros.
 
-Aplique [supabase/portal.sql](supabase/portal.sql) no SQL Editor antes de publicar os arquivos atualizados. A migração usa as tabelas existentes 'articles' e 'ads', o bucket público 'news-images' e a função 'classified_is_admin()' do esquema de classificados. Ela adiciona vínculos entre categorias e matérias sem excluir matérias, anúncios ou registros de classificados. O campo de categoria original das matérias antigas continua disponível, e os slugs editados continuam resolvendo para a mesma categoria. O endereço público de Veículos em Classificados reúne os anúncios das duas categorias existentes, que continuam disponíveis como filtros.
+Em **Publicidade**, a referência para os criativos é 728 × 90 no topo, 1300 × 190 entre notícias e 300 × 600 na lateral. A posição de meio usa o identificador histórico de rodapé. A vigência conta as datas de início e fim no horário de São Paulo, e a menor ordem tem prioridade. Um anúncio indicado como fixo ocupa a posição quando tem prioridade no período.
 
-Entre no painel com a conta administrativa do Supabase Auth já usada em Classificados. Para autorizar uma nova conta, associe seu ID à função administrativa em 'classified_profiles', seguindo as instruções em [supabase/classificados.sql](supabase/classificados.sql). O login administrativo passa a ser exigido também no editor de notícias e na gestão de publicidade.
+## Publicação e conferência
 
-Em **Configurações**, informe os endereços de Facebook, Instagram e YouTube, o telefone comercial com DDI e DDD, a cidade e suas coordenadas, o Measurement ID do GA4 e o intervalo dos banners. Cadastre as categorias e os vídeos nessa mesma tela. A audiência só é medida após o aceite do leitor. O rodapé permite rever essa escolha.
+O portal não usa build. Publique index.html, .htaccess e as pastas admin/, classificados/, pages/, assets/ e config/ na raiz pública do domínio. Mantenha .env.local, .git/, supabase/ e as ferramentas de desenvolvimento no ambiente de trabalho. Substitua os HTML antigos na hospedagem pelos novos diretórios para evitar cópias desatualizadas.
 
-Em **Publicidade**, cadastre os criativos de topo (728 × 90), meio da página (1300 × 190) e lateral (300 × 600). Os anúncios existentes mantêm os mesmos identificadores de posição. O antigo espaço de rodapé passa a aparecer entre as notícias. Datas de vigência são inclusivas no horário de São Paulo. A menor ordem aparece primeiro. Um anúncio marcado como fixo ocupa a posição quando tem prioridade no período.
+No Apache, o [.htaccess](.htaccess) precisa estar habilitado, com mod_rewrite e permissão para as diretivas usadas. As URLs antigas com e sem extensão são encaminhadas aos novos caminhos, preservando parâmetros como id e categoria. A rota curta /categoria/mogi-mirim também é encaminhada para a categoria correspondente. Se usar outro servidor, reproduza os redirecionamentos e as regras de proteção nele.
 
-### Previsão do tempo
+Em **Supabase → Authentication → URL Configuration**, mantenha a Site URL do domínio. Se houver uma URL de retorno explícita para a rota antiga de cadastro ou de anunciante, atualize-a para o novo caminho quando publicar. O código continua usando o fluxo de autenticação já configurado.
 
-Publique a Edge Function 'portal-weather' no mesmo projeto Supabase. O arquivo 'supabase/config.toml' define essa função como pública. Ela consulta apenas a cidade escolhida no painel e usa a API Locationforecast do MET Norway. Configure o secret 'PORTAL_WEATHER_USER_AGENT' com um texto que identifique o portal e inclua um endereço de contato válido. A integração usa o cache indicado pelo provedor. [Termos do MET Norway](https://docs.api.met.no/doc/TermsOfService) · [Publicação de Edge Functions](https://supabase.com/docs/guides/functions/deploy)
-
-### Compartilhamento editorial
-
-Ao publicar uma matéria, o painel gera legenda, link e acesso à imagem de capa para publicação assistida. A legenda aceita edição, hashtags e menções. O editor pode copiar o material para a conta do jornal e escolher qual rede abrir. A interface informa o resultado da cópia.
-
-A publicação por API exigiria um serviço com armazenamento seguro de tokens e acompanhamento dos resultados. Para Facebook, é necessário um token da Página com permissão de publicação, como 'pages_manage_posts'. Para Instagram, é necessária uma conta profissional e permissão para publicação de conteúdo. A modalidade com Facebook Login exige uma Página vinculada. Instagram Login permite vinculação direta à conta profissional. O Instagram precisa conseguir acessar a URL pública da mídia. [Facebook Pages API](https://developers.secure.facebook.com/docs/graph-api/reference/page/feed) · [Instagram API](https://www.postman.com/meta/instagram/documentation/6yqw8pt/instagram-api) · [Instagram Login](https://developers.facebook.com/docs/instagram/platform/instagram-api/changelog/)
+Para a revisão manual, abra a página inicial, uma notícia por link novo e antigo, uma categoria pela rota curta e a vitrine com filtro. Confira o CSS e o JavaScript das páginas internas, o acesso aos painéis e o bloqueio HTTP de .env.local. O caminho da Edge Function não depende da reorganização do site.

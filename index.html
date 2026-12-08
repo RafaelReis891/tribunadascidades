@@ -13,7 +13,7 @@
 <body>
 
     <!-- CABEÇALHO -->
-    <header>
+    <header class="portal-site-header">
         <div class="container" data-mobile-nav>
             <h1>Tribuna <span>das Cidades</span></h1>
             <button type="button" class="mobile-nav-toggle" data-menu-toggle
@@ -22,24 +22,47 @@
             </button>
             <div class="mobile-nav-panel" id="portal-navigation" data-menu-panel>
                 <div class="mobile-nav-content">
-                    <nav data-news-nav aria-label="Categorias de notícias">
-                        <a href="index.html">Início</a>
-                        <a href="categoria.html?cidade=mogi-mirim">Mogi Mirim</a>
-                        <a href="categoria.html?cidade=mogi-guacu">Mogi Guaçu</a>
-                        <a href="categoria.html?cidade=estiva-gerbi">Estiva Gerbi</a>
-                        <a href="categoria.html?cidade=itapira">Itapira</a>
-                        <a href="categoria.html?cidade=politica">Política</a>
-                        <a href="categoria.html?cidade=policial">Policial</a>
-                        <a data-advertiser-area href="classificados-cliente.html">Área do anunciante</a>
-                    </nav>
-                    <nav class="secondary-nav" aria-label="Classificados">
-                        <a href="classificados.html?categoria=imoveis">Imóveis</a>
-                        <a href="classificados.html?categoria=veiculos">Veículos</a>
-                        <a href="classificados.html?categoria=comercios">Comércios</a>
+                    <nav class="portal-main-nav" aria-label="Navegação principal">
+                        <a class="portal-nav-home" href="index.html" aria-current="page">Início</a>
+                        <details class="portal-nav-group" data-nav-group>
+                            <summary>Cidades</summary>
+                            <div class="portal-subnav" data-news-group="cities">
+                                <a href="pages/categoria.html?cidade=mogi-mirim">Mogi Mirim</a>
+                                <a href="pages/categoria.html?cidade=mogi-guacu">Mogi Guaçu</a>
+                                <a href="pages/categoria.html?cidade=estiva-gerbi">Estiva Gerbi</a>
+                                <a href="pages/categoria.html?cidade=itapira">Itapira</a>
+                            </div>
+                        </details>
+                        <details class="portal-nav-group" data-nav-group>
+                            <summary>Editorias</summary>
+                            <div class="portal-subnav" data-news-group="sections">
+                                <a href="pages/categoria.html?cidade=politica">Política</a>
+                                <a href="pages/categoria.html?cidade=policial">Policial</a>
+                                <a href="pages/categoria.html?cidade=saude">Saúde</a>
+                                <a href="pages/categoria.html?cidade=esportes">Esportes</a>
+                                <a href="pages/categoria.html?cidade=geral">Geral</a>
+                                <a href="pages/categoria.html?cidade=veiculos">Veículos</a>
+                            </div>
+                        </details>
+                        <details class="portal-nav-group" data-nav-group>
+                            <summary>Classificados</summary>
+                            <div class="portal-subnav" data-classified-nav>
+                                <a href="classificados/index.html?categoria=imoveis">Imóveis</a>
+                                <a href="classificados/index.html?categoria=veiculos">Veículos</a>
+                                <a href="classificados/index.html?categoria=comercios">Comércios</a>
+                            </div>
+                        </details>
                     </nav>
                     <div class="portal-header-links">
+                        <a class="portal-advertiser-access" href="classificados/cliente.html">
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                                <circle cx="12" cy="8" r="3.5"></circle>
+                                <path d="M5 20v-1a7 7 0 0 1 14 0v1"></path>
+                            </svg>
+                            Área do anunciante
+                        </a>
+                        <a data-announce class="portal-announce" target="_blank" rel="noopener noreferrer" hidden>Anuncie conosco</a>
                         <div data-socials class="portal-socials" hidden></div>
-                        <a data-announce class="portal-announce" target="_blank" rel="noopener noreferrer" hidden>Anuncie no Tribuna</a>
                     </div>
                 </div>
             </div>
@@ -72,7 +95,7 @@
                 <div data-city-article>
                     <p style="font-size: 0.9rem; color: #6b7280;">Carregando...</p>
                 </div>
-                <a href="categoria.html?cidade=mogi-mirim" class="veja-mais">VEJA MAIS +</a>
+                <a href="pages/categoria.html?cidade=mogi-mirim" class="veja-mais">VEJA MAIS +</a>
             </div>
 
             <div class="sidebar-box" data-city-highlight="estiva-gerbi">
@@ -80,7 +103,7 @@
                 <div data-city-article>
                     <p style="font-size: 0.9rem; color: #6b7280;">Carregando...</p>
                 </div>
-                <a href="categoria.html?cidade=estiva-gerbi" class="veja-mais">VEJA MAIS +</a>
+                <a href="pages/categoria.html?cidade=estiva-gerbi" class="veja-mais">VEJA MAIS +</a>
             </div>
 
         </aside>
@@ -97,13 +120,13 @@
     <footer>
         <div class="container">
             <div data-socials class="portal-socials" hidden></div>
-            <a data-announce class="portal-announce" target="_blank" rel="noopener noreferrer" hidden>Anuncie no Tribuna</a>
+            <a data-announce class="portal-announce" target="_blank" rel="noopener noreferrer" hidden>Anuncie conosco</a>
             <p>&copy; 2026 Tribuna das Cidades. Todos os direitos reservados.</p>
             <p style="font-size: 0.8rem; margin-top: 15px;">Não é permitida a cópia do conteúdo deste site sem autorização.</p>
         </div>
     </footer>
 
-    <script src="assets/js/config.js"></script>
+    <script src="config/supabase.js"></script>
     <script src="assets/js/portal.js"></script>
     <script src="assets/js/portal-public.js"></script>
     <script src="assets/js/portal-articles.js"></script>

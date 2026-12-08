@@ -7,6 +7,32 @@ function consultaNoticias(category) {
     return category.id ? query.eq('category_id', category.id) : query.ilike('category', '%' + category.name + '%');
 }
 
+function extrairTrechoNoticia(noticia) {
+    if (!noticia.content) return '';
+    // O HTML fica no template inerte. Apenas o texto extraído vai para o card.
+    const template = document.createElement('template');
+    template.innerHTML = noticia.content;
+    const body = template.content;
+    const normalize = text => text.replace(/\s+/g, ' ').trim();
+    const title = normalize(noticia.title || '');
+    const category = normalize(noticia.category || '');
+
+    body.querySelectorAll('script,style,template,img,iframe,video,audio,picture,svg,figure,[hidden]')
+        .forEach(node => node.remove());
+    body.querySelectorAll('p,h1,h2,h3,div,li,blockquote,br').forEach(node => {
+        const text = normalize(node.textContent);
+        if (text === title || text === category || /^Por Tribuna das Cidades\s*\|/i.test(text)) node.remove();
+        else node.after(' ');
+    });
+
+    const text = normalize(body.textContent);
+    const limit = 210;
+    if (text.length <= limit) return text;
+    const first = text.slice(0, limit + 1);
+    const end = first.lastIndexOf(' ');
+    return first.slice(0, end > 0 ? end : limit).trimEnd() + '…';
+}
+
 function criarCardNoticia(noticia, categories) {
     const card = Portal.element('article', '', 'news-card');
     const category = categories.find(item => item.id && item.id === noticia.category_id)?.name || noticia.category;
@@ -21,7 +47,10 @@ function criarCardNoticia(noticia, categories) {
     const linkCompleto = Portal.element('a', 'Leia a notícia completa →', 'news-read-more');
     linkCompleto.href = link.href;
     acao.append(linkCompleto);
-    card.append(badge, titulo, meta, acao);
+    card.append(badge, titulo, meta);
+    const excerpt = extrairTrechoNoticia(noticia);
+    if (excerpt) card.append(Portal.element('p', excerpt, 'news-excerpt'));
+    card.append(acao);
     return card;
 }
 
@@ -64,7 +93,7 @@ function carregarListaNoticias(container, categories, category) {
         try {
             const fields = categories.some(item => item.id) ? PORTAL_ARTICLE_FIELDS : 'id,title,category,published_at';
             const query = category ? consultaNoticias(category) :
-                db.from('articles').select(fields).eq('status', 'Publicado');
+                db.from('articles').select(fields + ',content').eq('status', 'Publicado');
             const { data, error } = await query.order('published_at', { ascending: false })
                 .order('id', { ascending: false }).range(offset, offset + pageSize - 1);
             if (error) throw error;

@@ -167,6 +167,7 @@ main.portal-layout {
     margin: 15px 0;
 }
 
+.news-excerpt { margin: 0 0 .65rem; color: #374151; line-height: 1.65; }
 .news-teaser { color: var(--cor-texto-claro); font-size: 1rem; }
 .news-read-more { color: var(--cor-destaque); font-size: .92rem; font-weight: 700; }
 .news-read-more:hover { color: #991b1b; text-decoration: underline; }
@@ -799,8 +800,11 @@ footer .portal-announce { margin: .65rem 0; }
     cursor: pointer;
 }
 .portal-weather h2 { font-size: 1rem; }
-.portal-weather-data ul { margin: .4rem 0; padding-left: 1.15rem; font-size: .85rem; }
+.portal-weather-data ul { display: grid; gap: .25rem; margin: .4rem 0; padding: 0; list-style: none; font-size: .85rem; }
+.portal-current-temp, .portal-weather-hour { display: flex; align-items: center; gap: .45rem; }
 .portal-current-temp { font-weight: 700; }
+.portal-weather-icon { flex: none; width: 20px; height: 20px; }
+.portal-current-temp .portal-weather-icon { width: 30px; height: 30px; }
 .portal-weather-credit { font-size: .75rem; }
 .portal-video-section { width: min(calc(100% - 2rem), 1250px); margin: 2rem auto; }
 .portal-video-section h2 { margin-bottom: 1rem; }

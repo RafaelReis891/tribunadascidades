@@ -287,3 +287,121 @@
     .admin-client-validity, .admin-client-manage { white-space: normal; }
     .admin-client-manage { justify-self: end; text-align: right; }
 }
+
+/* Biblioteca e prévia de notícias. */
+#news-library .news-admin-heading, #news-editor .news-admin-heading {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+#news-library .news-admin-heading .admin-button,
+#news-editor .news-admin-heading .admin-button,
+.news-library-actions .admin-button, .news-preview-heading .admin-button {
+    width: auto;
+    margin: 0;
+}
+
+#news-editor .news-admin-heading .admin-button-secondary,
+.news-library-actions .admin-button-secondary, .news-preview-heading .admin-button-secondary,
+#news-editor #remove-thumbnail {
+    color: #344056;
+    border-color: #c5cfde;
+    background: #f7f9fc;
+}
+
+#news-editor .news-admin-heading .admin-button-secondary:hover,
+.news-library-actions .admin-button-secondary:hover,
+.news-preview-heading .admin-button-secondary:hover,
+#news-editor #remove-thumbnail:hover { background: #e9eef6; }
+
+.news-library-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, .3fr);
+    gap: .8rem;
+    align-items: end;
+    margin-bottom: .85rem;
+}
+.news-library-filters .admin-field { margin: 0; font-weight: 700; color: #344056; }
+.news-library-filters input {
+    min-width: 0;
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    border: 1px solid #dce2ea;
+    border-radius: 6px;
+    font: inherit;
+}
+#news-list-message { color: #53627a; font-size: .88rem; }
+#news-list-message:not(:empty) { padding: .55rem 0; }
+.news-library-list { padding: 0; list-style: none; }
+
+.news-library-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem 1rem;
+    padding: .85rem 0;
+    border-bottom: 1px solid #e6eaf0;
+}
+
+.news-library-info { min-width: 0; }
+.news-library-info h2 {
+    color: #172033;
+    font-size: 1rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.news-library-info p { display: inline; color: #59667b; font-size: .8rem; }
+.news-library-badge {
+    display: inline-block;
+    margin: .35rem .4rem 0 0;
+    padding: .12rem .48rem;
+    border-radius: 999px;
+    background: #e9eef5;
+    color: #364966;
+    font-size: .73rem;
+    font-weight: 700;
+}
+.news-library-badge[data-status="Publicado"] { background: #e5f4ec; color: #20603f; }
+.news-library-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.news-library-row .news-library-actions { flex: 0 0 auto; }
+.news-delete-button { border: 1px solid #e8c4c7; color: #a32631; background: #fff; }
+.news-delete-button:hover { background: #fff1f2; }
+#news-pagination { justify-content: flex-end; margin-top: .85rem; }
+
+.news-preview-dialog {
+    width: min(calc(100% - 1.5rem), 46rem);
+    max-height: calc(100dvh - 1.5rem);
+    margin: auto;
+    border: 1px solid #dce2ea;
+    border-radius: .75rem;
+    background: #fff;
+    color: #172033;
+    box-shadow: 0 14px 45px #101a2c4d;
+}
+.news-preview-dialog::backdrop { background: #101a2c99; }
+.news-preview-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: .55rem 1rem;
+    padding: .9rem 1.2rem;
+    border-bottom: 1px solid #e6eaf0;
+    background: #fff;
+}
+.news-preview-heading div { flex: 1 1 13rem; min-width: 0; }
+.news-preview-heading h2 { font-size: 1.25rem; line-height: 1.35; overflow-wrap: anywhere; }
+.news-preview-heading p { color: #59667b; font-size: .8rem; }
+.news-preview-dialog .news-content { padding: 1rem 1.2rem; overflow-wrap: anywhere; }
+.news-preview-subtitle { font-weight: 700; }
+.news-preview-dialog .news-library-actions { justify-content: flex-end; padding: .85rem 1.2rem; border-top: 1px solid #e6eaf0; }
+
+@media (max-width: 600px) {
+    .news-library-surface { padding: 1rem; }
+    .news-library-filters { grid-template-columns: minmax(0, 1fr); }
+    .news-library-row { align-items: flex-start; flex-direction: column; }
+}

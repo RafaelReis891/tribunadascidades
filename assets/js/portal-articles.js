@@ -1,8 +1,9 @@
-const PORTAL_ARTICLE_FIELDS = 'id,title,category,category_id,published_at';
+const PORTAL_ARTICLE_FIELDS = 'id,title,category,published_at';
 
-function consultaNoticias(category) {
-    const query = db.from('articles').select(category?.id === undefined && category
-        ? 'id,title,category,published_at' : PORTAL_ARTICLE_FIELDS).eq('status', 'Publicado');
+function consultaNoticias(category, { includeContent = false, includeCategoryId = Boolean(category?.id) } = {}) {
+    const fields = PORTAL_ARTICLE_FIELDS + (includeCategoryId ? ',category_id' : '') +
+        (includeContent ? ',content' : '');
+    const query = db.from('articles').select(fields).eq('status', 'Publicado');
     if (!category) return query;
     return category.id ? query.eq('category_id', category.id) : query.ilike('category', '%' + category.name + '%');
 }
@@ -91,9 +92,10 @@ function carregarListaNoticias(container, categories, category) {
         more.disabled = true;
         more.textContent = 'Carregando…';
         try {
-            const fields = categories.some(item => item.id) ? PORTAL_ARTICLE_FIELDS : 'id,title,category,published_at';
-            const query = category ? consultaNoticias(category) :
-                db.from('articles').select(fields + ',content').eq('status', 'Publicado');
+            const query = consultaNoticias(category, {
+                includeContent: true,
+                includeCategoryId: categories.some(item => item.id)
+            });
             const { data, error } = await query.order('published_at', { ascending: false })
                 .order('id', { ascending: false }).range(offset, offset + pageSize - 1);
             if (error) throw error;

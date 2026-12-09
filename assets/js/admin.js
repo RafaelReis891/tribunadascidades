@@ -19,209 +19,237 @@ const quill = new Quill('#editor-container', {
     placeholder: 'Digite o conteúdo da sua matéria aqui...'
 });
 
-// ==========================================
-// 2. PREVIEW DA IMAGEM DE DESTAQUE (THUMBNAIL)
-// ==========================================
+const editorSection = document.getElementById('news-editor');
+const librarySection = document.getElementById('news-library');
+const editorHeading = document.getElementById('news-editor-title');
+const editorStatus = document.getElementById('news-editor-status');
+const titleInput = document.getElementById('title');
+const subtitleInput = document.getElementById('subtitle');
+const categoryInput = document.getElementById('category');
 const thumbnailInput = document.getElementById('thumbnail-input');
 const thumbnailPreview = document.getElementById('thumbnail-preview');
+const removeThumbnail = document.getElementById('remove-thumbnail');
+const publishButton = document.getElementById('btn-publish');
+const draftButton = document.getElementById('btn-draft');
+const backButton = document.getElementById('news-back');
+const editorMessage = document.getElementById('status-msg');
+const socialSection = document.getElementById('article-social');
+let editorCategories = [];
+let editingNews;
+let originalBody = '';
+let editorBodyAtLoad = '';
+let savedEditorState = '';
+let originalByline = '';
 let thumbnailUrl = '';
-let uploadingCover = false;
+let pendingEditorWork = false;
 
-thumbnailInput.addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    uploadingCover = thumbnailInput.disabled = true;
-    
-    // Mostra preview local enquanto faz upload
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-        if (!uploadingCover) return;
-        thumbnailPreview.src = ev.target.result;
-        thumbnailPreview.style.display = 'block';
-    };
-    reader.readAsDataURL(file);
-    
-    // Faz upload para o Supabase Storage
-    const statusMsg = document.getElementById('status-msg');
-    statusMsg.className = 'info';
-    statusMsg.textContent = '📤 Enviando imagem de destaque...';
-    
+function avisarEditor(message, type = '') {
+    editorMessage.className = ['admin-status-message', type].filter(Boolean).join(' ');
+    editorMessage.textContent = message;
+}
+
+function bloquearEditor(busy) {
+    pendingEditorWork = busy;
+    for (const field of [titleInput, subtitleInput, categoryInput, thumbnailInput, removeThumbnail,
+        publishButton, draftButton, backButton]) field.disabled = busy;
+    quill.enable(!busy);
+}
+
+function exibirCapa(url) {
+    thumbnailPreview.style.display = url ? 'block' : '';
+    if (url) thumbnailPreview.src = url;
+    else thumbnailPreview.removeAttribute('src');
+    removeThumbnail.hidden = !thumbnailUrl;
+}
+
+function preencherCategoriasDoEditor(article) {
+    const active = editorCategories.filter(item => item.is_active && item.id);
+    categoryInput.replaceChildren(new Option(active.length ? 'Selecione uma categoria' : 'Nenhuma categoria ativa', ''));
+    for (const item of active) categoryInput.add(new Option(item.name, item.id));
+
+    if (!article) return;
+    const currentValue = article.category_id || 'legacy';
+    if (![...categoryInput.options].some(option => option.value === currentValue)) {
+        const current = editorCategories.find(item => item.id === article.category_id);
+        const label = current ? current.name + ' (inativa)' : article.category || 'Sem categoria';
+        categoryInput.add(new Option(label, currentValue));
+    }
+    categoryInput.value = currentValue;
+}
+
+function estadoDoEditor() {
+    return JSON.stringify([titleInput.value, subtitleInput.value, categoryInput.value, thumbnailUrl, quill.root.innerHTML]);
+}
+
+function atualizarAcoesDoEditor() {
+    editorHeading.textContent = editingNews ? 'Editar notícia' : 'Nova notícia';
+    const published = editingNews?.status === 'Publicado';
+    publishButton.textContent = published ? 'Salvar alterações' : 'Publicar notícia';
+    draftButton.hidden = published;
+    editorStatus.textContent = published
+        ? 'As alterações serão aplicadas à matéria publicada.'
+        : 'Você pode salvar como rascunho ou publicar agora.';
+}
+
+function abrirNoticiaNoEditor(article = null) {
+    if (pendingEditorWork) return;
+    const parts = article ? AdminArticleContent.read(article) : { subtitle: '', cover: '', body: '', byline: '' };
+    editingNews = article;
+    titleInput.value = article?.title || '';
+    subtitleInput.value = parts.subtitle;
+    preencherCategoriasDoEditor(article);
+    originalBody = parts.body;
+    originalByline = parts.byline;
+    thumbnailUrl = parts.cover;
+    thumbnailInput.value = '';
+    exibirCapa(thumbnailUrl);
+    quill.setContents(quill.clipboard.convert(AdminArticleContent.forEditor(parts.body)), 'silent');
+    editorBodyAtLoad = quill.root.innerHTML;
+    savedEditorState = estadoDoEditor();
+    socialSection.hidden = true;
+    avisarEditor('');
+    atualizarAcoesDoEditor();
+    librarySection.hidden = true;
+    editorSection.hidden = false;
+    editorHeading.focus();
+}
+
+document.getElementById('news-new').addEventListener('click', () => {
+    if (!newsActionPending) abrirNoticiaNoEditor();
+});
+backButton.addEventListener('click', () => {
+    if (pendingEditorWork || (estadoDoEditor() !== savedEditorState &&
+        !confirm('Voltar e descartar as alterações que ainda não foram salvas?'))) return;
+    editorSection.hidden = true;
+    librarySection.hidden = false;
+    carregarNoticiasAdmin();
+    document.getElementById('news-new').focus();
+});
+
+async function enviarImagemNoticia(file, directory) {
+    const ext = file.name.split('.').pop()?.toLowerCase();
+    const extension = /^[a-z0-9]{1,12}$/.test(ext) ? ext : 'img';
+    const bucket = db.storage.from('news-images');
+    const name = directory + '/' + (crypto.randomUUID?.() || Date.now()) + '.' + extension;
+    const { error } = await bucket.upload(name, file);
+    if (error) throw error;
+    return bucket.getPublicUrl(name).data.publicUrl;
+}
+
+thumbnailInput.addEventListener('change', async () => {
+    const file = thumbnailInput.files[0];
+    if (!file || pendingEditorWork) return;
+    bloquearEditor(true);
+    avisarEditor('Enviando imagem de capa…', 'info');
     try {
-        const fileExt = file.name.split('.').pop();
-        const fileName = `thumbnails/${Date.now()}.${fileExt}`;
-        
-        const { error } = await db.storage
-            .from('news-images')
-            .upload(fileName, file);
-            
-        if (error) throw error;
-        
-        const { data } = db.storage.from('news-images').getPublicUrl(fileName);
-        thumbnailUrl = data.publicUrl;
-        
-        thumbnailPreview.src = thumbnailUrl;
-        thumbnailPreview.style.display = 'block';
-        statusMsg.className = 'success';
-        statusMsg.textContent = '✅ Imagem de destaque pronta!';
-    } catch (err) {
-        console.error(err);
-        statusMsg.className = 'error';
-        thumbnailInput.value = '';
-        if (thumbnailUrl) thumbnailPreview.src = thumbnailUrl;
-        else thumbnailPreview.style.display = 'none';
-        statusMsg.textContent = '❌ Erro ao enviar imagem: ' + err.message;
+        thumbnailUrl = await enviarImagemNoticia(file, 'thumbnails');
+        exibirCapa(thumbnailUrl);
+        avisarEditor('Imagem de capa pronta.', 'success');
+    } catch (error) {
+        avisarEditor('Não foi possível enviar a capa. ' + error.message, 'error');
     } finally {
-        uploadingCover = thumbnailInput.disabled = false;
+        thumbnailInput.value = '';
+        bloquearEditor(false);
     }
 });
 
-// ==========================================
-// 3. UPLOAD DE IMAGENS DENTRO DO TEXTO (via botão do Quill)
-// ==========================================
-const fileInputInline = document.createElement('input');
-fileInputInline.setAttribute('type', 'file');
-fileInputInline.setAttribute('accept', 'image/*');
-fileInputInline.style.display = 'none';
-document.body.appendChild(fileInputInline);
+removeThumbnail.addEventListener('click', () => {
+    thumbnailUrl = '';
+    thumbnailInput.value = '';
+    exibirCapa('');
+    avisarEditor('Capa removida do editor. Salve a notícia para aplicar.', 'info');
+});
 
-quill.getModule('toolbar').addHandler('image', () => fileInputInline.click());
+const fileInputInline = document.createElement('input');
+fileInputInline.type = 'file';
+fileInputInline.accept = 'image/*';
+fileInputInline.hidden = true;
+document.body.append(fileInputInline);
+let inlineImageIndex = 0;
+
+quill.getModule('toolbar').addHandler('image', () => {
+    if (pendingEditorWork) return;
+    inlineImageIndex = quill.getSelection()?.index ?? Math.max(0, quill.getLength() - 1);
+    fileInputInline.click();
+});
 
 fileInputInline.addEventListener('change', async () => {
     const file = fileInputInline.files[0];
-    if (!file) return;
-    
-    const statusMsg = document.getElementById('status-msg');
-    statusMsg.className = 'info';
-    statusMsg.textContent = '📤 Inserindo imagem no texto...';
-    
+    if (!file || pendingEditorWork) return;
+    bloquearEditor(true);
+    avisarEditor('Enviando imagem para o texto…', 'info');
     try {
-        const fileExt = file.name.split('.').pop();
-        const fileName = `inline/${Date.now()}.${fileExt}`;
-        
-        const { error } = await db.storage.from('news-images').upload(fileName, file);
-        if (error) throw error;
-        
-        const { data } = db.storage.from('news-images').getPublicUrl(fileName);
-        const range = quill.getSelection(true);
-        quill.insertEmbed(range.index, 'image', data.publicUrl);
-        
-        statusMsg.className = 'success';
-        statusMsg.textContent = '✅ Imagem inserida!';
+        const url = await enviarImagemNoticia(file, 'inline');
+        quill.insertEmbed(inlineImageIndex, 'image', url);
+        avisarEditor('Imagem inserida no texto.', 'success');
+    } catch (error) {
+        avisarEditor('Não foi possível enviar a imagem. ' + error.message, 'error');
+    } finally {
         fileInputInline.value = '';
-    } catch (err) {
-        console.error(err);
-        statusMsg.className = 'error';
-        statusMsg.textContent = '❌ Erro: ' + err.message;
+        bloquearEditor(false);
     }
 });
 
-// ==========================================
-// FUNÇÃO SALVAR (Com DOMPurify configurado para vídeos)
-// ==========================================
 async function salvarNoticia(status) {
-    const title = document.getElementById('title').value.trim();
-    const subtitle = document.getElementById('subtitle').value.trim();
-    const categorySelect = document.getElementById('category');
-    const categoryId = categorySelect.value;
-    const category = categorySelect.selectedOptions[0]?.textContent;
-    const btnPublish = document.getElementById('btn-publish');
-    const btnDraft = document.getElementById('btn-draft');
-    const statusMsg = document.getElementById('status-msg');
-    
-    if (uploadingCover) {
-        statusMsg.className = 'info';
-        statusMsg.textContent = 'Aguarde o envio da capa para salvar a notícia.';
+    if (pendingEditorWork) return;
+    const title = titleInput.value.trim();
+    const subtitle = subtitleInput.value.trim();
+    const categoryId = categoryInput.value;
+    if (!title || !categoryId) {
+        avisarEditor(!title ? 'Preencha o título da notícia.' : 'Selecione uma categoria.', 'error');
+        (title ? categoryInput : titleInput).focus();
         return;
     }
-    if (!title) {
-        statusMsg.className = 'error';
-        statusMsg.textContent = '❌ Por favor, preencha o título.';
-        return;
-    }
-    if (!categoryId) {
-        statusMsg.className = 'error';
-        statusMsg.textContent = '❌ Por favor, defina uma categoria.';
-        return;
-    }
-    
-    // CONFIGURAÇÃO DO DOMPURIFY PARA PERMITIR VÍDEOS DO YOUTUBE
-    const configPurify = {
-        ADD_TAGS: ['iframe'],
-        ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling', 'src', 'width', 'height', 'class', 'style']
-    };
-    
-    const escapeText = value => {
-        const node = document.createElement('span');
-        node.textContent = value;
-        return node.innerHTML;
-    };
-    // Monta o HTML final: Categoria + Subtítulo + Conteúdo do Quill
-    const categoriaHtml = `<p><span style="color: #b5121b; font-size: 13px; font-weight: bold; text-transform: uppercase;">${escapeText(category)}</span></p>`;
-    const subtituloHtml = subtitle ? `<p><strong>${escapeText(subtitle)}</strong></p>` : '';
-    const metaHtml = `<p><span style="color: #777777; font-size: 13px;">Por Tribuna das Cidades | ${new Date().toLocaleDateString('pt-BR')}</span></p>`;
-    const thumbnailHtml = thumbnailUrl ? `<p><img src="${thumbnailUrl}" alt="${escapeText(title).replaceAll('"', '&quot;')}" style="max-width: 100%; height: auto; border-radius: 6px; margin: 15px 0;"></p>` : '';
-    
-    // Conteúdo do editor (limpo por segurança, mas PERMITINDO VÍDEOS)
-    const conteudoBruto = quill.root.innerHTML;
-    const conteudoLimpo = DOMPurify.sanitize(conteudoBruto, configPurify);
-    
-    // Monta o HTML final como você pediu
-    const htmlFinal = categoriaHtml + `<h1>${escapeText(title)}</h1>` + subtituloHtml + metaHtml + thumbnailHtml + conteudoLimpo;
-    
-    // Desabilita botões durante o salvamento
-    btnPublish.disabled = true;
-    btnDraft.disabled = true;
-    statusMsg.className = 'info';
-    statusMsg.textContent = '💾 Salvando notícia no banco de dados...';
-    
-    const image = thumbnailUrl || Portal.url(quill.root.querySelector('img')?.src);
-    const summary = subtitle || quill.getText().trim().replace(/\s+/g, ' ').slice(0, 240);
-    try {
-        const request = db
-            .from('articles')
-            .insert([{
-                title: title,
-                category: category,
-                category_id: categoryId,
-                content: htmlFinal,
-                status: status,
-                published_at: new Date().toISOString()
-            }]);
-        const { data, error } = status === 'Publicado' ? await request.select('id').single() : await request;
 
+    const sameCategory = editingNews && categoryId === (editingNews.category_id || 'legacy');
+    const category = sameCategory ? editingNews.category : categoryInput.selectedOptions[0].textContent;
+    const newlyPublished = status === 'Publicado' && editingNews?.status !== 'Publicado';
+    const publishedAt = newlyPublished || !editingNews?.published_at
+        ? new Date().toISOString() : editingNews.published_at;
+    const byline = !newlyPublished && originalByline ? originalByline :
+        'Por Tribuna das Cidades | ' + noticiaDataAdmin(publishedAt);
+    const body = quill.root.innerHTML === editorBodyAtLoad ? originalBody : quill.root.innerHTML;
+    const payload = {
+        title,
+        content: AdminArticleContent.write({ title, subtitle, category, byline, body, cover: thumbnailUrl }),
+        status,
+        published_at: publishedAt
+    };
+    if (!sameCategory) Object.assign(payload, { category, category_id: categoryId });
+
+    bloquearEditor(true);
+    avisarEditor('Salvando notícia…', 'info');
+    try {
+        const table = db.from('articles');
+        const request = editingNews ? table.update(payload).eq('id', editingNews.id) : table.insert(payload);
+        const { data, error } = await request.select('id').single();
         if (error) throw error;
-        
-        statusMsg.className = 'success';
-        statusMsg.textContent = status === 'Publicado' 
-            ? '🎉 Notícia publicada com sucesso! Ela já aparece no portal.' 
-            : '📝 Rascunho salvo! Você pode continuar editando.';
-        
+
+        editingNews = { ...editingNews, ...payload, id: data.id };
+        originalByline = byline;
+        originalBody = body;
+        editorBodyAtLoad = quill.root.innerHTML;
+        savedEditorState = estadoDoEditor();
+        atualizarAcoesDoEditor();
+        avisarEditor(newlyPublished ? 'Notícia publicada.' :
+            status === 'Rascunho' ? 'Rascunho salvo.' : 'Alterações salvas.', 'success');
+        editorMessage.focus();
         if (status === 'Publicado') {
+            const image = thumbnailUrl || Portal.url(quill.root.querySelector('img')?.src);
+            const summary = subtitle || quill.getText().trim().replace(/\s+/g, ' ').slice(0, 240);
             prepararCompartilhamento({ id: data.id, title, summary, image });
-            document.getElementById('title').value = '';
-            document.getElementById('subtitle').value = '';
-            categorySelect.value = '';
-            quill.setContents([]);
-            thumbnailInput.value = '';
-            thumbnailPreview.style.display = 'none';
-            thumbnailUrl = '';
         }
-    } catch (err) {
-        console.error(err);
-        statusMsg.className = 'error';
-        statusMsg.textContent = '❌ Erro ao salvar: ' + err.message;
+    } catch (error) {
+        avisarEditor('Não foi possível salvar. ' + error.message, 'error');
     } finally {
-        btnPublish.disabled = false;
-        btnDraft.disabled = false;
+        bloquearEditor(false);
     }
 }
 
-// Associa os botões
-document.getElementById('btn-publish').addEventListener('click', () => salvarNoticia('Publicado'));
-document.getElementById('btn-draft').addEventListener('click', () => salvarNoticia('Rascunho'));
+publishButton.addEventListener('click', () => salvarNoticia('Publicado'));
+draftButton.addEventListener('click', () => salvarNoticia('Rascunho'));
+
 exigirAdminPortal(async () => {
-    const field = document.getElementById('category');
-    const categories = (await Portal.getCategories()).filter(item => item.is_active && item.id);
-    field.replaceChildren(new Option(categories.length ? 'Selecione uma categoria' : 'Nenhuma categoria ativa', ''));
-    for (const item of categories) field.add(new Option(item.name, item.id));
+    editorCategories = await Portal.getCategories();
+    await carregarNoticiasAdmin();
 });

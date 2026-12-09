@@ -26,71 +26,116 @@
     </header>
 
     <main hidden class="news-admin-main">
-        <div class="news-admin-heading">
-            <div><p class="admin-eyebrow">CENTRAL DE CONTEÚDO</p><h1>Nova notícia</h1><p>Prepare o texto e os detalhes para publicar no portal.</p></div>
-            <a class="admin-quick-link" href="ads.html">📢 Gerenciar banners e publicidade <span>→</span></a>
-        </div>
-
-        <div class="news-admin-layout">
-            <section class="admin-surface news-editor-surface" aria-labelledby="article-content-heading">
-                <div class="admin-section-heading"><div><p class="admin-step">01 · CONTEÚDO</p><h2 id="article-content-heading">Texto da notícia</h2></div></div>
-                <div class="admin-field">
-                    <label for="title">Título principal</label>
-                    <input type="text" id="title" maxlength="180" placeholder="Escreva um título claro e direto">
-                </div>
-                <div class="admin-field">
-                    <label for="subtitle">Subtítulo <span>Opcional</span></label>
-                    <input type="text" id="subtitle" maxlength="240" placeholder="Uma linha para resumir o principal">
-                </div>
-                <div class="admin-field admin-article-field">
-                    <label for="editor-container">Corpo da notícia</label>
-                    <div id="editor-container"><p>Comece a escrever sua matéria aqui...</p></div>
-                    <small>Use a barra de ferramentas para títulos, listas, links e imagens no texto.</small>
-                </div>
-            </section>
-
-            <aside class="admin-side-column">
-                <section class="admin-surface" aria-labelledby="article-details-heading">
-                    <div class="admin-section-heading"><div><p class="admin-step">02 · PUBLICAÇÃO</p><h2 id="article-details-heading">Detalhes</h2></div></div>
-                    <div class="admin-field">
-                        <label for="category">Categoria ou cidade</label>
-                        <select id="category" required><option value="">Carregando categorias…</option></select>
-                    </div>
-                    <div class="admin-field">
-                        <label for="thumbnail-input">Imagem de capa <span>Opcional</span></label>
-                        <label class="admin-file-picker" for="thumbnail-input"><span class="admin-upload-icon">↑</span><span><strong>Escolher imagem</strong><small>PNG, JPG ou WebP</small></span></label>
-                        <input class="admin-visually-hidden" type="file" id="thumbnail-input" accept="image/png,image/jpeg,image/webp">
-                        <img id="thumbnail-preview" alt="Prévia da imagem de capa">
-                        <small>Aparece no topo da matéria e nos cards do portal.</small>
-                    </div>
-                </section>
-                <section class="admin-publish-card">
-                    <p class="admin-step">PRONTO PARA PUBLICAR?</p>
-                    <p>Você pode salvar como rascunho ou publicar imediatamente.</p>
-                    <button type="button" id="btn-publish" class="admin-button admin-button-primary">Publicar notícia <span>→</span></button>
-                    <button type="button" id="btn-draft" class="admin-button admin-button-secondary">Salvar rascunho</button>
-                </section>
-            </aside>
-        </div>
-        <section id="article-social" class="admin-surface" aria-labelledby="article-social-title" hidden>
-            <h2 id="article-social-title">Compartilhar nas redes sociais</h2>
-            <p>Copie a legenda, abra a rede desejada e publique com a conta do jornal.</p>
-            <div class="portal-fields">
-                <label class="admin-field">Legenda <textarea id="social-caption" rows="5"></textarea></label>
-                <label class="admin-field">Hashtags <input id="social-hashtags" placeholder="#TribunaDasCidades"></label>
-                <label class="admin-field">Link da matéria <input id="social-article-url" readonly></label>
+        <section id="news-library" aria-labelledby="news-library-title">
+            <div class="news-admin-heading">
+                <div><h1 id="news-library-title">Notícias</h1></div>
+                <button type="button" id="news-new" class="admin-button admin-button-primary">Nova notícia</button>
             </div>
-            <div class="portal-actions">
-                <button type="button" id="copy-social-caption" class="admin-button admin-button-secondary">Copiar legenda e link</button>
-                <a id="social-cover" target="_blank" rel="noopener noreferrer" hidden>Abrir imagem de capa</a>
+            <div class="admin-surface news-library-surface">
+                <div class="news-library-filters">
+                    <label class="admin-field" for="news-search">Buscar pelo título
+                        <input id="news-search" type="search" placeholder="Digite o título da matéria">
+                    </label>
+                    <label class="admin-field" for="news-status">Situação
+                        <select id="news-status">
+                            <option value="all">Todas</option>
+                            <option value="Publicado">Publicadas</option>
+                            <option value="Rascunho">Rascunhos</option>
+                        </select>
+                    </label>
+                </div>
+                <p id="news-list-message" role="status"></p>
+                <ul id="news-list" class="news-library-list" aria-label="Matérias" aria-busy="true"></ul>
+                <div class="news-library-actions" id="news-pagination" hidden>
+                    <button type="button" id="news-previous" class="admin-button admin-button-secondary">Anterior</button>
+                    <span id="news-page" aria-live="polite"></span>
+                    <button type="button" id="news-next" class="admin-button admin-button-secondary">Próxima</button>
+                </div>
             </div>
-            <div class="portal-actions">
-                <a id="social-facebook" target="_blank" rel="noopener noreferrer">Compartilhar no Facebook</a>
-                <a id="social-instagram" target="_blank" rel="noopener noreferrer">Abrir Instagram</a>
-            </div>
-            <p id="social-share-status" role="status"></p>
         </section>
-        <div id="status-msg" class="admin-status-message" role="status" aria-live="polite"></div>
+
+        <section id="news-editor" hidden aria-labelledby="news-editor-title">
+            <div class="news-admin-heading">
+                <div><h1 id="news-editor-title" tabindex="-1">Nova notícia</h1></div>
+                <button type="button" id="news-back" class="admin-button admin-button-secondary">Voltar às notícias</button>
+            </div>
+            <div class="news-admin-layout">
+                <section class="admin-surface news-editor-surface" aria-labelledby="article-content-heading">
+                    <div class="admin-section-heading"><div><p class="admin-step">01 · CONTEÚDO</p><h2 id="article-content-heading">Texto da notícia</h2></div></div>
+                    <div class="admin-field">
+                        <label for="title">Título principal</label>
+                        <input type="text" id="title" maxlength="180" placeholder="Escreva um título claro e direto">
+                    </div>
+                    <div class="admin-field">
+                        <label for="subtitle">Subtítulo <span>Opcional</span></label>
+                        <input type="text" id="subtitle" maxlength="240" placeholder="Uma linha para resumir o principal">
+                    </div>
+                    <div class="admin-field admin-article-field">
+                        <label for="editor-container">Corpo da notícia</label>
+                        <div id="editor-container"></div>
+                        <small>Use a barra de ferramentas para títulos, listas, links e imagens no texto.</small>
+                    </div>
+                </section>
+
+                <aside class="admin-side-column">
+                    <section class="admin-surface" aria-labelledby="article-details-heading">
+                        <div class="admin-section-heading"><div><p class="admin-step">02 · PUBLICAÇÃO</p><h2 id="article-details-heading">Detalhes</h2></div></div>
+                        <div class="admin-field">
+                            <label for="category">Categoria ou cidade</label>
+                            <select id="category" required><option value="">Carregando categorias…</option></select>
+                        </div>
+                        <div class="admin-field">
+                            <label for="thumbnail-input">Imagem de capa <span>Opcional</span></label>
+                            <label class="admin-file-picker" for="thumbnail-input"><span class="admin-upload-icon">↑</span><span><strong>Escolher imagem</strong><small>PNG, JPG ou WebP</small></span></label>
+                            <input class="admin-visually-hidden" type="file" id="thumbnail-input" accept="image/png,image/jpeg,image/webp">
+                            <img id="thumbnail-preview" alt="Prévia da imagem de capa">
+                            <button type="button" id="remove-thumbnail" class="admin-button admin-button-secondary" hidden>Remover capa</button>
+                            <small>Aparece no topo da matéria completa.</small>
+                        </div>
+                    </section>
+                    <section class="admin-publish-card">
+                        <p class="admin-step">PUBLICAÇÃO</p>
+                        <p id="news-editor-status">Você pode salvar como rascunho ou publicar agora.</p>
+                        <button type="button" id="btn-publish" class="admin-button admin-button-primary">Publicar notícia <span>→</span></button>
+                        <button type="button" id="btn-draft" class="admin-button admin-button-secondary">Salvar rascunho</button>
+                    </section>
+                </aside>
+            </div>
+            <div id="status-msg" class="admin-status-message" role="status" aria-live="polite" tabindex="-1"></div>
+            <section id="article-social" class="admin-surface" aria-labelledby="article-social-title" hidden>
+                <h2 id="article-social-title">Compartilhar nas redes sociais</h2>
+                <p>Copie a legenda, abra a rede desejada e publique com a conta do jornal.</p>
+                <div class="portal-fields">
+                    <label class="admin-field">Legenda <textarea id="social-caption" rows="5"></textarea></label>
+                    <label class="admin-field">Hashtags <input id="social-hashtags" placeholder="#TribunaDasCidades"></label>
+                    <label class="admin-field">Link da matéria <input id="social-article-url" readonly></label>
+                </div>
+                <div class="portal-actions">
+                    <button type="button" id="copy-social-caption" class="admin-button admin-button-secondary">Copiar legenda e link</button>
+                    <a id="social-cover" target="_blank" rel="noopener noreferrer" hidden>Abrir imagem de capa</a>
+                </div>
+                <div class="portal-actions">
+                    <a id="social-facebook" target="_blank" rel="noopener noreferrer">Compartilhar no Facebook</a>
+                    <a id="social-instagram" target="_blank" rel="noopener noreferrer">Abrir Instagram</a>
+                </div>
+                <p id="social-share-status" role="status"></p>
+            </section>
+        </section>
+
+        <dialog id="news-preview" class="news-preview-dialog" aria-labelledby="news-preview-title">
+            <div class="news-preview-heading">
+                <div>
+                    <h2 id="news-preview-title"></h2>
+                    <p id="news-preview-meta"></p>
+                </div>
+                <form method="dialog"><button class="admin-button admin-button-secondary" autofocus>Fechar</button></form>
+            </div>
+            <div id="news-preview-body" class="news-content"></div>
+            <div class="news-library-actions">
+                <a id="news-preview-link" class="admin-button admin-button-secondary" target="_blank" rel="noopener noreferrer">Abrir no portal</a>
+                <button type="button" id="news-preview-edit" class="admin-button admin-button-primary">Editar notícia</button>
+            </div>
+        </dialog>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -100,6 +145,8 @@
     <script src="../assets/js/portal.js"></script>
     <script src="../assets/js/portal-auth.js"></script>
     <script src="../assets/js/portal-share.js"></script>
+    <script src="../assets/js/admin-article-content.js"></script>
+    <script src="../assets/js/admin-news-list.js"></script>
     <script src="../assets/js/admin.js"></script>
 </body>
 </html>

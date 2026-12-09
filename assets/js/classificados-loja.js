@@ -7,6 +7,12 @@ const statusLabels = {
 };
 const checkoutForm = shopElement('shop-checkout');
 const resumeForm = shopElement('shop-resume');
+const accountForm = shopElement('shop-account-checkout');
+const renewalMode = new URLSearchParams(location.search).get('modo') === 'renovar';
+const periodNames = { 1: 'Mensal', 3: 'Trimestral', 6: 'Semestral', 12: 'Anual' };
+let accountPlans = [];
+let accountTerms;
+let accountKey;
 const cart = new Map();
 let products = [];
 let checkoutKey;
@@ -186,29 +192,44 @@ async function requestPayment(body) {
     if (busy) return;
     busy = true;
     const paymentMessage = shopElement('shop-payment-message');
-    paymentMessage.textContent = body.action === 'checkout' ? '' : 'Consultando pagamento…';
+    const checkoutMessage = body.action === 'checkout' ? shopElement(
+        body.accountMonths == null ? 'shop-checkout-message' : 'shop-account-checkout-message') : null;
+    paymentMessage.textContent = checkoutMessage ? '' : 'Consultando pagamento…';
+    if (checkoutMessage) {
+        checkoutMessage.className = 'classified-message info';
+        checkoutMessage.textContent = 'Gerando Pix…';
+    }
     checkoutForm.querySelector('button').disabled = true;
     resumeForm.querySelector('button').disabled = true;
     shopElement('shop-check-status').disabled = true;
     try {
         const result = await shopRequest(body);
-        if (body.action === 'checkout') {
+        if (body.action === 'checkout' && body.accountMonths == null) {
             cart.clear();
             checkoutKey = renewing = undefined;
             checkoutForm.reset();
             saveCart();
         }
+        if (body.accountMonths != null) {
+            accountKey = undefined;
+            accountForm.reset();
+            drawAccountPreview();
+        }
         resumeForm.reset();
         drawPayment(result);
         paymentMessage.textContent = '';
+        if (checkoutMessage) checkoutMessage.textContent = '';
         notice('');
     } catch (error) {
-        if (body.action === 'checkout') notice(error.message, 'error');
-        else paymentMessage.textContent = error.message;
+        if (checkoutMessage) {
+            checkoutMessage.className = 'classified-message error';
+            checkoutMessage.textContent = error.message;
+        } else paymentMessage.textContent = error.message;
     } finally {
         busy = false;
         resumeForm.querySelector('button').disabled = false;
         shopElement('shop-check-status').disabled = false;
+        accountForm.querySelector('button').disabled = false;
         renderCart();
     }
     await refreshHistory();
@@ -219,13 +240,72 @@ checkoutForm.addEventListener('submit', event => {
     if (!cart.size || busy) return;
     if (!checkoutKey) checkoutKey = crypto.randomUUID();
     saveCart();
-    notice('Gerando Pix…', 'info');
     requestPayment({
         action: 'checkout', key: checkoutKey, renewOrder: renewing || null,
         document: shopElement('shop-document').value,
         items: [...cart].map(([productId, quantity]) => ({ productId, quantity })),
     });
 });
+
+function shortDate(value) {
+    return value.split('-').reverse().join('/');
+}
+
+function drawAccountPreview() {
+    const plan = accountPlans.find(item => String(item.months) === shopElement('shop-account-plan').value);
+    const preview = shopElement('shop-account-preview');
+    if (!plan || !accountTerms) { preview.textContent = ''; return; }
+    const start = accountTerms.expires_at > accountTerms.today ? accountTerms.expires_at : accountTerms.today;
+    const [year, month, day] = start.split('-').map(Number);
+    const targetMonth = month - 1 + plan.months;
+    const lastDay = new Date(Date.UTC(year, targetMonth + 1, 0)).getUTCDate();
+    const expiry = new Date(Date.UTC(year, targetMonth, Math.min(day, lastDay))).toISOString().slice(0, 10);
+    preview.textContent = price(plan.unit_cents) + ' · Validade estimada até ' + shortDate(expiry);
+}
+
+shopElement('shop-account-plan').addEventListener('change', () => {
+    accountKey = undefined;
+    drawAccountPreview();
+});
+accountForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const plan = accountPlans.find(item => String(item.months) === shopElement('shop-account-plan').value);
+    if (!plan || busy) return;
+    accountKey ||= crypto.randomUUID();
+    accountForm.querySelector('button').disabled = true;
+    requestPayment({ action: 'checkout', key: accountKey,
+        accountMonths: plan.months, accountPrice: plan.unit_cents,
+        document: shopElement('shop-account-document').value });
+});
+
+async function openRenewal() {
+    shopElement('shop-catalog-layout').hidden = true;
+    shopElement('shop-account-renewal').hidden = false;
+    const note = shopElement('shop-account-note');
+    const [terms, plans] = await Promise.all([
+        db.rpc('classified_account_my_renewal').maybeSingle(),
+        db.from('classified_account_plans').select('months,unit_cents').eq('active', true).order('months'),
+    ]);
+    if (terms.error || plans.error) {
+        note.textContent = 'Não foi possível consultar a renovação. Tente novamente.';
+        return;
+    }
+    accountTerms = terms.data;
+    if (!accountTerms?.can_renew) {
+        note.textContent = 'Esta conta não tem licença disponível para renovação.';
+        return;
+    }
+    accountPlans = plans.data;
+    if (!accountPlans.length) {
+        note.textContent = 'A Tribuna ainda não disponibilizou planos de renovação.';
+        return;
+    }
+    note.textContent = 'O período será aplicado após a confirmação do Pix.';
+    const select = shopElement('shop-account-plan');
+    select.replaceChildren(...accountPlans.map(plan => new Option(periodNames[plan.months] + ' · ' + price(plan.unit_cents), plan.months)));
+    accountForm.hidden = false;
+    drawAccountPreview();
+}
 
 shopElement('shop-check-status').addEventListener('click', () => {
     if (selectedOrder) requestPayment({ action: 'status', orderId: selectedOrder.orderId });
@@ -272,6 +352,10 @@ function makeTicket(order) {
         node('p', [statusLabels[order.status] || order.status, price(order.total_cents),
             formatShopDate(order.created_at), order.environment === 'sandbox' ? 'Teste' : ''].filter(Boolean).join(' · ')));
     const items = node('ul');
+    if (order.account_months) {
+        const validity = order.account_valid_until ? ' · validade até ' + shortDate(order.account_valid_until) : '';
+        items.append(node('li', 'Renovação de licença · ' + periodNames[order.account_months] + validity));
+    }
     for (const item of order.classified_shop_items || []) {
         const license = Array.isArray(item.classified_shop_licenses) ? item.classified_shop_licenses[0] : item.classified_shop_licenses;
         const validity = license && !license.revoked_at ? ' · ' + formatShopDate(license.starts_at) + ' a ' + formatShopDate(license.expires_at) : '';
@@ -279,14 +363,14 @@ function makeTicket(order) {
     }
     const buttons = node('div', '', 'shop-actions');
     if (['pending', 'processing', 'overdue', 'paid', 'review'].includes(order.status)) {
-        buttons.append(action('Ver pagamento', () => {
+        buttons.append(action(order.account_months && order.status === 'pending' ? 'Ver Pix pendente' : 'Ver pagamento', () => {
             if (busy) return;
             drawPayment({ orderId: order.id, status: order.status, totalCents: order.total_cents,
                 environment: order.environment, waiting: false });
             requestPayment({ action: 'status', orderId: order.id });
         }));
     }
-    if (order.status === 'paid') buttons.append(action('Renovar com Pix', () => renewOrder(order)));
+    if (order.status === 'paid' && !order.account_months && !renewalMode) buttons.append(action('Renovar com Pix', () => renewOrder(order)));
     ticket.append(title, items, buttons);
     return ticket;
 }
@@ -294,9 +378,11 @@ function makeTicket(order) {
 async function refreshHistory() {
     const current = ++historyVersion;
     const message = shopElement('shop-history-message');
-    const { data, error } = await db.from('classified_shop_orders').select(
-        'id,status,environment,total_cents,created_at,classified_shop_items(product_id,name,duration_days,quantity,classified_shop_licenses!classified_shop_licenses_item_id_fkey(starts_at,expires_at,revoked_at))')
-        .eq('user_id', userId).order('created_at', { ascending: false }).order('id').range(0, historyLimit);
+    let query = db.from('classified_shop_orders').select(
+        'id,status,environment,total_cents,created_at,account_months,account_valid_until,classified_shop_items(product_id,name,duration_days,quantity,classified_shop_licenses!classified_shop_licenses_item_id_fkey(starts_at,expires_at,revoked_at))')
+        .eq('user_id', userId);
+    if (renewalMode) query = query.not('account_months', 'is', null);
+    const { data, error } = await query.order('created_at', { ascending: false }).order('id').range(0, historyLimit);
     if (current !== historyVersion) return;
     if (error) {
         const code = /^[A-Z0-9]{5,10}$/.test(error.code) ? ' (' + error.code + ')' : '';
@@ -326,16 +412,22 @@ async function openShop() {
         notice('Entre na área do anunciante para comprar vagas e ver seus tickets.', 'info');
         return;
     }
-    const { data, error } = await db.from('classified_shop_products').select('id,name,category,duration_days,unit_cents')
-        .eq('active', true).order('category').order('duration_days');
-    if (error) {
-        notice('A loja está indisponível neste momento.', 'error');
-        return;
+    if (renewalMode) {
+        document.querySelector('.shop-heading h2').textContent = 'Renovação da licença';
+        document.querySelector('.shop-heading p').textContent = 'Escolha um período e pague por Pix.';
+        await openRenewal();
+    } else {
+        const { data, error } = await db.from('classified_shop_products').select('id,name,category,duration_days,unit_cents')
+            .eq('active', true).order('category').order('duration_days');
+        if (error) {
+            notice('A loja está indisponível neste momento.', 'error');
+            return;
+        }
+        products = data;
+        restoreCart();
+        renderProducts();
+        renderCart();
     }
-    products = data;
-    restoreCart();
-    renderProducts();
-    renderCart();
     shopElement('shop-content').hidden = false;
     notice('');
     await refreshHistory();

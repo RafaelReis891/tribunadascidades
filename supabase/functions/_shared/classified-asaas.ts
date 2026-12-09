@@ -21,6 +21,7 @@ export type Payment = {
     deleted?: boolean;
 };
 export type Order = {
+    account_months?: number | null;
     id: string;
     user_id: string;
     client_id: string | null;

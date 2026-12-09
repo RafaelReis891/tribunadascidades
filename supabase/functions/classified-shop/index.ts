@@ -16,12 +16,31 @@ function validateCart(value: unknown) {
     return value.map(({ productId, quantity }) => ({ productId, quantity }));
 }
 
-function documentNumber(value: unknown) {
-    const digits = typeof value === "string" ? value.replace(/\D/g, "") : "";
-    if (!/^(\d{11}|\d{14})$/.test(digits)) {
-        throw new ShopError(400, "Informe o CPF ou o CNPJ do pagador.");
+function checkDigits(value: string, first: number, weight: (index: number, length: number) => number) {
+    for (let length = first; length < value.length; length++) {
+        const sum = [...value.slice(0, length)].reduce((total, character, index) =>
+            total + (character.charCodeAt(0) - 48) * weight(index, length), 0);
+        const remainder = sum % 11;
+        const digit = remainder < 2 ? 0 : 11 - remainder;
+        if (Number(value[length]) !== digit) return false;
     }
-    return digits;
+    return true;
+}
+
+function documentNumber(value: unknown, action: "checkout" | "resume") {
+    const normalized = typeof value === "string" ? value.replace(/[.\s/\-]/g, "").toUpperCase() : "";
+    const type = /^\d{11}$/.test(normalized) ? "CPF" : /^[A-Z0-9]{12}\d{2}$/.test(normalized) ? "CNPJ" : null;
+    const valid = Boolean(type && !/^(.)\1+$/.test(normalized) && (type === "CPF"
+        ? checkDigits(normalized, 9, (index, length) => length + 1 - index)
+        : checkDigits(normalized, 12, (index, length) => 2 + ((length - 1 - index) % 8))));
+    const result = { action, type, valid };
+    if (!valid) {
+        console.warn("classified-shop: document_validation", result);
+        throw new ShopError(400, type ? `${type} inválido. Confira o documento do pagador.` :
+            "Informe um CPF ou CNPJ válido do pagador.", "invalid_document");
+    }
+    console.info("classified-shop: document_validation", result);
+    return normalized;
 }
 
 async function customerFor(db: ShopDb, order: Order, cpfCnpj: string) {
@@ -85,7 +104,7 @@ async function getPayment(order: Order, create: boolean, db: ShopDb) {
             billingType: "PIX",
             value: order.total_cents / 100,
             dueDate: saoPauloDate(1),
-            description: "Tribuna das Cidades · vagas de classificados",
+            description: order.account_months ? "Tribuna das Cidades · renovação da licença" : "Tribuna das Cidades · vagas de classificados",
             externalReference: order.id,
         });
     } catch (failure) {
@@ -116,18 +135,29 @@ Deno.serve(async req => {
         const resume = body.action === "resume";
         stage = "order";
         if (checkout || resume) {
-            const cpfCnpj = documentNumber(body.document);
+            stage = "document";
+            const cpfCnpj = documentNumber(body.document, checkout ? "checkout" : "resume");
+            stage = "order";
             if (checkout) {
                 const renewOrder = body.renewOrder == null ? null : body.renewOrder;
                 if (typeof body.key !== "string" || !uuid.test(body.key) ||
                     (renewOrder !== null && (typeof renewOrder !== "string" || !uuid.test(renewOrder)))) {
                     return json({ error: "Dados do pedido inválidos." }, 400);
                 }
-                const items = renewOrder ? [] : validateCart(body.items);
-                const { data, error } = await db.rpc("classified_shop_create_order", {
-                    p_user: auth.user.id, p_key: body.key, p_environment: environment,
-                    p_items: items, p_renew: renewOrder,
-                }).single();
+                const accountMonths = body.accountMonths;
+                const common = { p_user: auth.user.id, p_key: body.key, p_environment: environment };
+                if (accountMonths != null && (typeof accountMonths !== "number" ||
+                    ![1, 3, 6, 12].includes(accountMonths) || renewOrder ||
+                    typeof body.accountPrice !== "number" || !Number.isInteger(body.accountPrice))) {
+                    return json({ error: "Selecione um período de renovação válido." }, 400);
+                }
+                const { data, error } = await (accountMonths == null
+                    ? db.rpc("classified_shop_create_order", {
+                        ...common, p_items: renewOrder ? [] : validateCart(body.items), p_renew: renewOrder,
+                    })
+                    : db.rpc("classified_account_create_order", {
+                        ...common, p_months: accountMonths, p_price: body.accountPrice,
+                    })).single();
                 if (error) {
                     if (error.code === "P0001") throw new ShopError(400, error.message);
                     throw new Error("Falha ao registrar pedido: " + error.code);
@@ -173,6 +203,12 @@ Deno.serve(async req => {
             pix = await asaas(environment)<{ encodedImage: string; payload: string; expirationDate: string }>(
                 "/payments/" + encodeURIComponent(payment.id) + "/pixQrCode",
             );
+            if (typeof pix?.payload !== "string" || !pix.payload.trim()) {
+                throw new ShopError(502, "O Asaas ainda não retornou o código Pix. Reabra o ticket e atualize a situação.",
+                    "pix_payload_missing");
+            }
+        } else if (!payment && status === "pending") {
+            console.info("classified-shop: pix_pending_without_payment", { orderId: order.id });
         }
         return json({ orderId: order.id, status, totalCents: order.total_cents, environment, pix,
             waiting: !payment && status === "pending" });
@@ -186,7 +222,7 @@ Deno.serve(async req => {
                 outcome: code,
             });
         }
-        if (!(error instanceof ShopError) || error.status >= 500 || error.code) {
+        if (code !== "invalid_document" && (!(error instanceof ShopError) || error.status >= 500 || error.code)) {
             console.error("classified-shop:", code, { orderId: order?.id });
         }
         if (error instanceof ShopError) return json({ error: error.message, code, orderId: order?.id }, error.status);

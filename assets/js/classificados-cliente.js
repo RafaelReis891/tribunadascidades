@@ -121,8 +121,12 @@ async function carregarPainelCliente() {
     }
     clientAccount = account;
     atualizarPreviewLogo();
-    document.getElementById('client-account-summary').textContent = `${account.business_name} • ${account.status === 'active' ? 'Conta liberada' : account.status === 'suspended' ? 'Conta suspensa' : 'Aguardando liberação'}${account.expires_at ? ` • válida até ${new Date(`${account.expires_at}T12:00:00`).toLocaleDateString('pt-BR')}` : ''}`;
-    const capacity = await db.rpc('classified_shop_my_capacity');
+    document.getElementById('client-account-summary').textContent = account.business_name;
+    const [capacity, renewal] = await Promise.all([
+        db.rpc('classified_shop_my_capacity'),
+        db.rpc('classified_account_my_renewal').maybeSingle(),
+    ]);
+    document.getElementById('client-renew-license').hidden = !renewal.data?.can_renew;
     if (capacity.error && !['PGRST202', '42883'].includes(capacity.error.code)) {
         clientMessage(document.getElementById('client-status-message'), 'Não foi possível consultar as vagas. Recarregue a página.', 'error');
         return;
@@ -130,9 +134,6 @@ async function carregarPainelCliente() {
     shopCapacityAvailable = !capacity.error;
     if (shopCapacityAvailable) {
         clientQuotas = capacity.data || [];
-        if (account.status === 'pending' && clientQuotas.some(item => item.slots > 0)) {
-            document.getElementById('client-account-summary').textContent = account.business_name + ' • Vagas Pix liberadas';
-        }
     } else {
         const { data: quotas, error: quotaError } = await db.from('classified_client_slots')
             .select('category,slots').eq('client_id', account.id);
@@ -180,9 +181,18 @@ function situacaoAnuncio(ad, today) {
 function atualizarResumoAnuncios(today) {
     const counts = { total: clientAds.length, active: 0, expired: 0, draft: 0, inactive: 0 };
     for (const ad of clientAds) counts[situacaoAnuncio(ad, today)]++;
-    for (const [state, count] of Object.entries(counts)) {
-        document.getElementById('client-count-' + state).textContent = count;
+    for (const option of adFilter.options) {
+        const label = option.value === 'all' ? 'Todos os anúncios' : {
+            active: 'Ativos', expired: 'Vencidos', draft: 'Rascunhos', inactive: 'Indisponíveis',
+        }[option.value];
+        option.textContent = label + ' (' + counts[option.value === 'all' ? 'total' : option.value] + ')';
     }
+}
+
+function vagasDaCategoria(category, today) {
+    const limit = contaPodePublicar(today) ? clientQuotas.find(item => item.category === category)?.slots || 0 : 0;
+    const used = clientAds.filter(ad => ad.category === category && ad.status === 'published').length;
+    return { limit, free: Math.max(0, limit - used) };
 }
 
 function renderizarPainelCliente() {
@@ -190,11 +200,18 @@ function renderizarPainelCliente() {
     const today = clientDate.format(new Date());
     const podePublicar = contaPodePublicar(today);
     const temVagas = clientQuotas.some(item => item.slots > 0);
+    const expiry = clientAccount.expires_at;
+    const expired = expiry && expiry < today;
+    const license = document.getElementById('client-license-status');
+    license.closest('.client-license').toggleAttribute('data-expired', Boolean(expired && clientAccount.status !== 'suspended'));
+    if (clientAccount.status === 'suspended') license.textContent = 'Conta suspensa';
+    else if (expiry) license.textContent = (expired ? 'Vencida em ' : 'Válida até ') + expiry.split('-').reverse().join('/');
+    else license.textContent = temVagas ? 'Publicação com vagas da loja' : 'Aguardando liberação';
     newAdButton.disabled = !podePublicar || !temVagas;
     if (clientAccount.status === 'suspended') {
         clientMessage(statusMessage, 'Sua conta está suspensa. Fale com a Tribuna.', 'info');
-    } else if (!temVagas || !podePublicar) {
-        clientMessage(statusMessage, 'Você pode comprar ou renovar vagas em Loja e compras. A publicação fica disponível após a confirmação do Pix.', 'info');
+    } else if ((!temVagas || !podePublicar) && !expired) {
+        clientMessage(statusMessage, 'Você pode comprar vagas em Loja e compras. A publicação fica disponível após a confirmação do Pix.', 'info');
     } else {
         statusMessage.textContent = '';
         statusMessage.className = 'classified-message';
@@ -203,12 +220,14 @@ function renderizarPainelCliente() {
     const quotaBox = document.getElementById('client-quotas'); quotaBox.replaceChildren();
     Object.entries(CATEGORIAS_CLIENTE).forEach(([category, label]) => {
         const quota = clientQuotas.find(item => item.category === category);
-        const slots = quota?.slots || 0;
-        const used = clientAds.filter(item => item.category === category && item.status === 'published').length;
+        const { limit, free } = vagasDaCategoria(category, today);
         const row = document.createElement('p');
         const amount = document.createElement('strong');
-        amount.textContent = `${used}/${slots}`;
-        row.append(label, amount);
+        amount.textContent = limit ? `${free} de ${limit} disponíveis` :
+            clientAccount.status === 'suspended' ? 'Conta suspensa' : 'Sem vagas vigentes';
+        const name = document.createElement('span');
+        name.textContent = label;
+        row.append(name, amount);
         if (quota?.purchased > 0) row.title = quota.purchased + ' vagas compradas vigentes';
         quotaBox.appendChild(row);
     });
@@ -279,8 +298,18 @@ function renderizarAnunciosCliente() {
         remove.type = 'button';
         remove.className = 'btn btn-danger';
         remove.textContent = 'Excluir';
+        remove.setAttribute('aria-label', 'Excluir definitivamente ' + ad.title);
         remove.addEventListener('click', () => excluirAnuncio(ad));
-        actions.append(edit, remove);
+        actions.append(edit);
+        if (ad.status === 'published') {
+            const unpublish = document.createElement('button');
+            unpublish.type = 'button';
+            unpublish.className = 'btn btn-secondary';
+            unpublish.textContent = 'Retirar do ar';
+            unpublish.addEventListener('click', () => retirarAnuncio(ad, unpublish));
+            actions.append(unpublish);
+        }
+        actions.append(remove);
         item.append(identity, actions);
         list.append(item);
     }
@@ -422,10 +451,30 @@ adForm.addEventListener('submit', async event => {
 });
 
 async function excluirAnuncio(ad) {
-    if (!confirm(`Excluir o anúncio “${ad.title}”?`)) return;
+    if (!confirm(`Excluir definitivamente o anúncio “${ad.title}”?`)) return;
     const { error } = await db.from('classified_ads').delete().eq('id', ad.id).eq('client_id', clientAccount.id);
     if (error) { clientMessage(document.getElementById('client-status-message'), error.message, 'error'); return; }
     await carregarPainelCliente();
+}
+
+async function retirarAnuncio(ad, button) {
+    if (!confirm(`Retirar “${ad.title}” do ar e guardar como rascunho?`)) return;
+    button.disabled = true;
+    const feedback = document.getElementById('client-feedback');
+    const { data, error } = await db.from('classified_ads').update({ status: 'draft' })
+        .eq('id', ad.id).eq('client_id', clientAccount.id).eq('status', 'published').select('id').maybeSingle();
+    if (error || !data) {
+        clientMessage(feedback, error?.message || 'O anúncio mudou. Atualize a página e tente novamente.', 'error');
+        button.disabled = false;
+        return;
+    }
+    await carregarPainelCliente();
+    const { free } = vagasDaCategoria(ad.category, clientDate.format(new Date()));
+    const quota = clientQuotas.find(item => item.category === ad.category);
+    const expiry = clientAccount.expires_at && !quota?.purchased
+        ? ' até ' + clientAccount.expires_at.split('-').reverse().join('/') : '';
+    const availability = free ? ` Vagas disponíveis em ${clientCategoryName(ad.category)}${expiry}: ${free}.` : '';
+    clientMessage(feedback, 'Anúncio retirado do ar e salvo como rascunho.' + availability, 'success');
 }
 
 document.addEventListener('DOMContentLoaded', carregarPainelCliente);

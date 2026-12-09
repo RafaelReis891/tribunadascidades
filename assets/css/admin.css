@@ -448,6 +448,9 @@
 .portal-config-card [role="status"]:not(:empty) { margin: .5rem 0; }
 .portal-config-card .portal-records { margin-top: .75rem; }
 .portal-config-card .portal-records li { padding: .3rem 0; }
+#renewal-admin-plans > li { padding-block: .8rem; }
+#renewal-admin-plans form { width: 100%; display: grid; gap: .55rem; justify-items: start; }
+#renewal-admin-plans .portal-fields { width: 100%; align-items: end; }
 .portal-record-caption { min-width: 0; overflow-wrap: anywhere; }
 .portal-record-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; color: #17243a; }
 .portal-record-caption p { color: #53627a; font-size: .82rem; margin-top: .15rem; }

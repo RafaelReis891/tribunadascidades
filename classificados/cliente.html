@@ -49,13 +49,13 @@
             <div id="client-status-message" class="classified-message" role="status"></div>
             <div id="client-feedback" class="classified-message" role="status"></div>
             <div id="client-overview" hidden>
-                <dl class="client-summary" aria-label="Resumo dos anúncios">
-                    <div><dt>Total</dt><dd id="client-count-total">0</dd></div>
-                    <div data-ad-state="active"><dt>Ativos</dt><dd id="client-count-active">0</dd></div>
-                    <div data-ad-state="expired"><dt>Vencidos</dt><dd id="client-count-expired">0</dd></div>
-                    <div data-ad-state="draft"><dt>Rascunhos</dt><dd id="client-count-draft">0</dd></div>
-                    <div data-ad-state="inactive"><dt>Indisponíveis</dt><dd id="client-count-inactive">0</dd></div>
-                </dl>
+                <section class="client-section client-license" aria-labelledby="client-license-title">
+                    <div>
+                        <h3 id="client-license-title">Licença do anunciante</h3>
+                        <p id="client-license-status"></p>
+                    </div>
+                    <a id="client-renew-license" class="btn btn-primary" href="loja.html?modo=renovar" hidden>Renovar licença</a>
+                </section>
 
                 <div class="client-workspace-grid">
                     <section class="client-section" aria-labelledby="client-ads-title">
@@ -77,7 +77,7 @@
 
                     <aside class="client-workspace-side">
                         <section class="client-section" aria-labelledby="client-quotas-title">
-                            <h3 id="client-quotas-title">Vagas disponíveis</h3>
+                            <h3 id="client-quotas-title">Vagas para publicar</h3>
                             <div id="client-quotas" class="quota-list"></div>
                         </section>
                         <details class="client-section client-brand-settings">

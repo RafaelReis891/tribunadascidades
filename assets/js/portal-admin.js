@@ -165,8 +165,60 @@ function precoEmCentavos(value) {
     const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value);
     if (!match) throw new Error('Informe um preço em reais, como 10,00.');
     const cents = Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0'));
-    if (cents < 500 || cents > 1000000) throw new Error('O preço por vaga deve ficar entre R$ 5,00 e R$ 10.000,00.');
+    if (cents < 500 || cents > 1000000) throw new Error('O preço deve ficar entre R$ 5,00 e R$ 10.000,00.');
     return cents;
+}
+
+async function iniciarPlanosRenovacao() {
+    const names = { 1: 'Mensal', 3: 'Trimestral', 6: 'Semestral', 12: 'Anual' };
+    const list = document.getElementById('renewal-admin-plans');
+    const message = document.getElementById('renewal-admin-status');
+    const { data, error } = await db.from('classified_account_plans').select('months,unit_cents,active').order('months');
+    if (error) {
+        message.textContent = 'Não foi possível consultar os períodos. Confira se a migração 011 foi aplicada.';
+        return;
+    }
+    for (const plan of data) {
+        const row = Portal.element('li');
+        const form = Portal.element('form');
+        const fields = Portal.element('div', '', 'portal-fields');
+        const heading = Portal.element('h3', names[plan.months]);
+        const priceLabel = Portal.element('label', 'Preço total (R$)', 'admin-field');
+        const priceInput = Portal.element('input');
+        priceInput.inputMode = 'decimal';
+        priceInput.maxLength = 12;
+        priceInput.value = plan.unit_cents == null ? '' : (plan.unit_cents / 100).toFixed(2).replace('.', ',');
+        priceLabel.append(priceInput);
+        const activeLabel = Portal.element('label', '', 'portal-config-check');
+        const active = Portal.element('input');
+        active.type = 'checkbox';
+        active.checked = plan.active;
+        activeLabel.append(active, ' Disponível para renovação');
+        const button = Portal.element('button', 'Salvar', 'admin-button admin-button-primary');
+        button.type = 'submit';
+        button.setAttribute('aria-label', 'Salvar plano ' + names[plan.months]);
+        fields.append(priceLabel, activeLabel);
+        form.append(heading, fields, button);
+        row.append(form);
+        list.append(row);
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            button.disabled = true;
+            try {
+                const value = priceInput.value.trim();
+                const cents = value || active.checked ? precoEmCentavos(value) : null;
+                const result = await db.from('classified_account_plans').update({
+                    unit_cents: cents, active: active.checked,
+                }).eq('months', plan.months).select('months').single();
+                if (result.error) throw new Error('Não foi possível salvar o plano.');
+                message.textContent = 'Plano ' + names[plan.months].toLowerCase() + ' salvo.';
+            } catch (error) {
+                message.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
+    }
 }
 
 const planPrice = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -174,6 +226,7 @@ const planCategories = Object.fromEntries(Array.from(document.querySelectorAll('
     .filter(option => option.value).map(option => [option.value, option.textContent]));
 
 exigirAdminPortal(() => Promise.all([
+    iniciarPlanosRenovacao(),
     iniciarColecao({
         formId: 'portal-plans', listId: 'plan-records', table: 'classified_shop_products', label: 'name',
         sort: 'category',

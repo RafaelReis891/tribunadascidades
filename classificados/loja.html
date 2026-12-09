@@ -17,7 +17,7 @@
         </div>
         <p id="shop-status" class="classified-message" role="status">Carregando loja…</p>
         <div id="shop-content" hidden>
-            <div class="shop-layout">
+            <div id="shop-catalog-layout" class="shop-layout">
                 <section class="classified-panel" aria-labelledby="shop-catalog-title">
                     <h3 id="shop-catalog-title">Planos disponíveis</h3>
                     <div id="shop-products" class="shop-products"></div>
@@ -29,13 +29,28 @@
                     <div class="shop-total"><span>Total</span><strong id="shop-total"></strong></div>
                     <form id="shop-checkout" class="classified-form">
                         <label>CPF ou CNPJ do pagador
-                            <input id="shop-document" inputmode="numeric" maxlength="24" required>
+                            <input id="shop-document" autocapitalize="characters" spellcheck="false" maxlength="24" required>
                         </label>
                         <small>Pagamento avulso. O documento é enviado ao Asaas para a cobrança.</small>
                         <button class="btn btn-primary" type="submit">Gerar Pix</button>
+                        <p id="shop-checkout-message" class="classified-message" role="status"></p>
                     </form>
                 </section>
             </div>
+            <section id="shop-account-renewal" class="classified-panel" aria-labelledby="shop-account-title" hidden>
+                <h3 id="shop-account-title">Renovar licença</h3>
+                <p id="shop-account-note" role="status"></p>
+                <form id="shop-account-checkout" class="classified-form" hidden>
+                    <label>Período <select id="shop-account-plan" required></select></label>
+                    <p id="shop-account-preview" aria-live="polite"></p>
+                    <label>CPF ou CNPJ do pagador
+                        <input id="shop-account-document" autocapitalize="characters" spellcheck="false" maxlength="24" required>
+                    </label>
+                    <small>Pagamento avulso via Asaas.</small>
+                    <button class="btn btn-primary" type="submit">Gerar Pix da renovação</button>
+                    <p id="shop-account-checkout-message" class="classified-message" role="status"></p>
+                </form>
+            </section>
             <section id="shop-payment" class="classified-panel shop-payment" aria-labelledby="shop-payment-title" tabindex="-1" hidden>
                 <h3 id="shop-payment-title">Pagamento do pedido</h3>
                 <p id="shop-payment-status" role="status"></p>
@@ -50,7 +65,7 @@
                 </div>
                 <form id="shop-resume" class="classified-form" hidden>
                     <label>CPF ou CNPJ do pagador
-                        <input id="shop-resume-document" inputmode="numeric" maxlength="24" required>
+                        <input id="shop-resume-document" autocapitalize="characters" spellcheck="false" maxlength="24" required>
                     </label>
                     <button type="submit" class="btn btn-primary">Continuar emissão do Pix</button>
                 </form>
@@ -62,7 +77,7 @@
             </section>
             <section class="classified-panel shop-history" aria-labelledby="shop-history-title">
                 <div class="shop-heading">
-                    <div><h3 id="shop-history-title">Tickets de compra</h3><p>Acompanhe pagamentos e validade das vagas.</p></div>
+                    <div><h3 id="shop-history-title">Tickets de compra</h3><p>Acompanhe os pagamentos, as vagas e as renovações de licença.</p></div>
                     <button id="shop-refresh-history" class="btn btn-secondary" type="button">Atualizar histórico</button>
                 </div>
                 <p id="shop-history-message" role="status"></p>

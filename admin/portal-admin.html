@@ -24,6 +24,7 @@
             <h1>Configurações do portal</h1>
             <nav class="portal-config-nav" aria-label="Seções de configurações">
                 <a href="#portal-plans-card">Planos da loja</a>
+                <a href="#portal-renewals-card">Renovação de licença</a>
                 <a href="#portal-categories-card">Categorias</a>
                 <a href="#portal-videos-card">Vídeos</a>
                 <a href="#portal-settings-card">Integrações</a>
@@ -57,6 +58,14 @@
                 <p role="status"></p>
             </form>
             <ul id="plan-records" class="portal-records" aria-label="Planos cadastrados"></ul>
+        </section>
+        <section class="admin-surface portal-config-card" id="portal-renewals-card" aria-labelledby="portal-renewals-title">
+            <div class="portal-config-card-heading">
+                <h2 id="portal-renewals-title">Renovação de licença</h2>
+                <p>Configure o preço total de cada período oferecido no painel do anunciante.</p>
+            </div>
+            <p id="renewal-admin-status" role="status"></p>
+            <ul id="renewal-admin-plans" class="portal-records"></ul>
         </section>
         <section class="admin-surface portal-config-card" id="portal-categories-card" aria-labelledby="portal-categories-title">
             <div class="portal-config-card-heading">

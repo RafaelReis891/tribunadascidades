@@ -1,2 +1,8 @@
 [functions.portal-weather]
 verify_jwt = false
+
+[functions.classified-shop]
+verify_jwt = false
+
+[functions.asaas-classified-webhook]
+verify_jwt = false

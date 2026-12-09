@@ -25,6 +25,8 @@ const adMessage = document.getElementById('ad-form-message');
 let clientUser;
 let clientAccount;
 let clientQuotas = [];
+let shopCapacityAvailable = false;
+let publiclyVisibleAds = new Set();
 let clientAds = [];
 let editingAdId = null;
 let editingImageUrls = [];
@@ -120,27 +122,58 @@ async function carregarPainelCliente() {
     clientAccount = account;
     atualizarPreviewLogo();
     document.getElementById('client-account-summary').textContent = `${account.business_name} • ${account.status === 'active' ? 'Conta liberada' : account.status === 'suspended' ? 'Conta suspensa' : 'Aguardando liberação'}${account.expires_at ? ` • válida até ${new Date(`${account.expires_at}T12:00:00`).toLocaleDateString('pt-BR')}` : ''}`;
-    const { data: quotas, error: quotaError } = await db.from('classified_client_slots')
-        .select('category,slots').eq('client_id', account.id);
-    if (quotaError) { clientMessage(document.getElementById('client-status-message'), quotaError.message, 'error'); return; }
-    clientQuotas = quotas || [];
+    const capacity = await db.rpc('classified_shop_my_capacity');
+    if (capacity.error && !['PGRST202', '42883'].includes(capacity.error.code)) {
+        clientMessage(document.getElementById('client-status-message'), 'Não foi possível consultar as vagas. Recarregue a página.', 'error');
+        return;
+    }
+    shopCapacityAvailable = !capacity.error;
+    if (shopCapacityAvailable) {
+        clientQuotas = capacity.data || [];
+        if (account.status === 'pending' && clientQuotas.some(item => item.slots > 0)) {
+            document.getElementById('client-account-summary').textContent = account.business_name + ' • Vagas Pix liberadas';
+        }
+    } else {
+        const { data: quotas, error: quotaError } = await db.from('classified_client_slots')
+            .select('category,slots').eq('client_id', account.id);
+        if (quotaError) { clientMessage(document.getElementById('client-status-message'), quotaError.message, 'error'); return; }
+        clientQuotas = quotas || [];
+    }
     const { data: ads, error: adsError } = await db.from('classified_ads')
         .select('id,category,title,description,price,price_amount,original_price,offer_ends_at,product_category,location,city,neighborhood,property_type,bedrooms,parking_spaces,whatsapp,image_url,image_urls,status,created_at,updated_at')
         .eq('client_id', account.id).order('updated_at', { ascending: false });
     if (adsError) { clientMessage(document.getElementById('client-status-message'), adsError.message, 'error'); return; }
     clientAds = ads || [];
+    atualizarVitrineDoAnunciante();
     renderizarPainelCliente();
 }
 
 function contaPodePublicar(today) {
+    if (shopCapacityAvailable) return clientQuotas.some(item => item.slots > 0);
     return clientAccount.status === 'active' && (!clientAccount.expires_at || clientAccount.expires_at >= today);
+}
+
+function atualizarVitrineDoAnunciante() {
+    publiclyVisibleAds = new Set();
+    if (!shopCapacityAvailable) return;
+    const ordered = clientAds.filter(ad => ad.status === 'published')
+        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || a.id.localeCompare(b.id));
+    for (const quota of clientQuotas) {
+        for (const ad of ordered.filter(item => item.category === quota.category).slice(0, quota.slots)) {
+            publiclyVisibleAds.add(ad.id);
+        }
+    }
 }
 
 function situacaoAnuncio(ad, today) {
     if (ad.status === 'draft') return 'draft';
     if (ad.status !== 'published') return 'inactive';
-    if ((ad.category === 'comercios' && ad.offer_ends_at && ad.offer_ends_at < today) ||
-        (clientAccount.status === 'active' && clientAccount.expires_at && clientAccount.expires_at < today)) return 'expired';
+    if (ad.category === 'comercios' && ad.offer_ends_at && ad.offer_ends_at < today) return 'expired';
+    if (shopCapacityAvailable && publiclyVisibleAds.has(ad.id)) return 'active';
+    const manualExpired = clientAccount.expires_at && clientAccount.expires_at < today;
+    const purchased = clientQuotas.find(item => item.category === ad.category);
+    if (clientAccount.status !== 'suspended' && (manualExpired || purchased?.had_purchase)) return 'expired';
+    if (shopCapacityAvailable) return 'inactive';
     return clientAccount.expires_at && contaPodePublicar(today) ? 'active' : 'inactive';
 }
 
@@ -158,15 +191,10 @@ function renderizarPainelCliente() {
     const podePublicar = contaPodePublicar(today);
     const temVagas = clientQuotas.some(item => item.slots > 0);
     newAdButton.disabled = !podePublicar || !temVagas;
-    if (!podePublicar) {
-        clientMessage(statusMessage, clientAccount.status === 'pending'
-            ? 'Seu cadastro está aguardando aprovação e liberação de vagas pela Tribuna.'
-            : clientAccount.status === 'suspended' ? 'Sua conta está suspensa. Fale com a Tribuna.'
-            : 'O prazo da sua conta terminou. Fale com a Tribuna para renovar.', 'info');
-    } else if (!temVagas) {
-        clientMessage(statusMessage, 'Sua conta está ativa, mas ainda não há vagas liberadas. Fale com a Tribuna.', 'info');
-    } else if (!clientAccount.expires_at) {
-        clientMessage(statusMessage, 'A conta está sem data de validade. Os anúncios ficam indisponíveis na vitrine até a regularização.', 'info');
+    if (clientAccount.status === 'suspended') {
+        clientMessage(statusMessage, 'Sua conta está suspensa. Fale com a Tribuna.', 'info');
+    } else if (!temVagas || !podePublicar) {
+        clientMessage(statusMessage, 'Você pode comprar ou renovar vagas em Loja e compras. A publicação fica disponível após a confirmação do Pix.', 'info');
     } else {
         statusMessage.textContent = '';
         statusMessage.className = 'classified-message';
@@ -181,6 +209,7 @@ function renderizarPainelCliente() {
         const amount = document.createElement('strong');
         amount.textContent = `${used}/${slots}`;
         row.append(label, amount);
+        if (quota?.purchased > 0) row.title = quota.purchased + ' vagas compradas vigentes';
         quotaBox.appendChild(row);
     });
 
@@ -400,3 +429,6 @@ async function excluirAnuncio(ad) {
 }
 
 document.addEventListener('DOMContentLoaded', carregarPainelCliente);
+window.addEventListener('pageshow', event => {
+    if (event.persisted) carregarPainelCliente();
+});

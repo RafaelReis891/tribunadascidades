@@ -41,6 +41,7 @@ tribuna-das-cidades/
 | Vitrine | /classificados/index.html?categoria=... | assets/js/classificados.js |
 | Cadastro | /classificados/cadastro.html | assets/js/classificados-cadastro.js |
 | Área do anunciante | /classificados/cliente.html | assets/js/classificados-cliente.js |
+| Loja e tickets de compra | /classificados/loja.html | assets/js/classificados-loja.js |
 
 A navegação pública usa assets/js/portal-public.js e assets/js/mobile-nav.js. O cliente do Supabase e a resolução de endereços compartilhados ficam em [config/supabase.js](config/supabase.js). Use ali somente a URL do projeto e a chave publishable ou anon. Guarde variáveis de desenvolvimento em .env.local e segredos da previsão no Supabase.
 
@@ -55,6 +56,10 @@ A previsão usa a [função portal-weather](supabase/functions/portal-weather/in
 O GA4 usa o ID de medição do painel e é carregado após o consentimento. O compartilhamento editorial gera legenda, link e acesso à imagem para publicação manual nas redes. O portal usa **Veículos** para reunir os anúncios de carros e motos, com as categorias originais disponíveis como filtros.
 
 Em **Publicidade**, a referência para os criativos é 728 × 90 no topo, 1300 × 190 entre notícias e 300 × 600 na lateral. A posição de meio usa o identificador histórico de rodapé. A vigência conta as datas de início e fim no horário de São Paulo, e a menor ordem tem prioridade. Um anúncio indicado como fixo ocupa a posição quando tem prioridade no período.
+
+## Loja de anúncios e Pix
+
+A loja libera vagas por categoria e período após o recebimento confirmado no Asaas. Veja [como configurar o Sandbox e o webhook](ASAAS_SETUP.md) e use o [checklist de homologação](ASAAS_TESTING.md) antes de disponibilizar o checkout.
 
 ## Publicação e conferência
 

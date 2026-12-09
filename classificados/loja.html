@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Loja de anúncios | Tribuna das Cidades</title>
+    <link rel="stylesheet" href="../assets/css/site.css">
+    <link rel="stylesheet" href="../assets/css/classificados-loja.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header><div class="container"><h1>Tribuna <span>das Cidades</span></h1></div></header>
+    <main class="classified-form-page shop-page">
+        <div class="shop-heading">
+            <div><h2>Loja de anúncios</h2><p>Compre vagas para publicar nos classificados.</p></div>
+            <a class="btn btn-secondary" href="cliente.html">Painel do anunciante</a>
+        </div>
+        <p id="shop-status" class="classified-message" role="status">Carregando loja…</p>
+        <div id="shop-content" hidden>
+            <div class="shop-layout">
+                <section class="classified-panel" aria-labelledby="shop-catalog-title">
+                    <h3 id="shop-catalog-title">Planos disponíveis</h3>
+                    <div id="shop-products" class="shop-products"></div>
+                </section>
+                <section class="classified-panel" aria-labelledby="shop-cart-title">
+                    <h3 id="shop-cart-title">Carrinho</h3>
+                    <ul id="shop-cart" class="shop-cart"></ul>
+                    <p id="shop-renew-note"></p>
+                    <div class="shop-total"><span>Total</span><strong id="shop-total"></strong></div>
+                    <form id="shop-checkout" class="classified-form">
+                        <label>CPF ou CNPJ do pagador
+                            <input id="shop-document" inputmode="numeric" maxlength="24" required>
+                        </label>
+                        <small>Pagamento avulso. O documento é enviado ao Asaas para a cobrança.</small>
+                        <button class="btn btn-primary" type="submit">Gerar Pix</button>
+                    </form>
+                </section>
+            </div>
+            <section id="shop-payment" class="classified-panel shop-payment" aria-labelledby="shop-payment-title" tabindex="-1" hidden>
+                <h3 id="shop-payment-title">Pagamento do pedido</h3>
+                <p id="shop-payment-status" role="status"></p>
+                <div id="shop-pix" class="shop-pix" hidden>
+                    <img id="shop-qr" alt="QR Code Pix do pedido" width="176" height="176" hidden>
+                    <div>
+                        <label for="shop-pix-code">Pix copia e cola</label>
+                        <textarea id="shop-pix-code" rows="3" readonly></textarea>
+                        <button id="shop-copy" class="btn btn-secondary" type="button">Copiar código</button>
+                        <p id="shop-pix-expiry"></p>
+                    </div>
+                </div>
+                <form id="shop-resume" class="classified-form" hidden>
+                    <label>CPF ou CNPJ do pagador
+                        <input id="shop-resume-document" inputmode="numeric" maxlength="24" required>
+                    </label>
+                    <button type="submit" class="btn btn-primary">Continuar emissão do Pix</button>
+                </form>
+                <div class="shop-actions">
+                    <button id="shop-check-status" class="btn btn-secondary" type="button">Atualizar situação</button>
+                    <a id="shop-publish" class="btn btn-primary" href="cliente.html" hidden>Ir para meus anúncios</a>
+                </div>
+                <p id="shop-payment-message" role="status"></p>
+            </section>
+            <section class="classified-panel shop-history" aria-labelledby="shop-history-title">
+                <div class="shop-heading">
+                    <div><h3 id="shop-history-title">Tickets de compra</h3><p>Acompanhe pagamentos e validade das vagas.</p></div>
+                    <button id="shop-refresh-history" class="btn btn-secondary" type="button">Atualizar histórico</button>
+                </div>
+                <p id="shop-history-message" role="status"></p>
+                <ul id="shop-orders" class="shop-orders"></ul>
+                <button id="shop-more-orders" class="btn btn-secondary" type="button" hidden>Ver mais compras</button>
+            </section>
+        </div>
+    </main>
+    <script src="../config/supabase.js"></script>
+    <script src="../assets/js/classificados-loja.js"></script>
+</body>
+</html>

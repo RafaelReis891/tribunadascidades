@@ -77,7 +77,10 @@ async function iniciarConfiguracoes() {
     });
 }
 
-function iniciarColecao({ formId, listId, table, label, transform, forEdit }) {
+function iniciarColecao({ formId, listId, table, label, transform, forEdit,
+    sort = 'sort_order', isActive = row => row.is_active, describe = () => '',
+    usedMessage = 'Este registro está em uso. Você pode desativá-lo.',
+    duplicateMessage, permissionMessage }) {
     const form = document.getElementById(formId);
     const list = document.getElementById(listId);
     const message = form.querySelector('[role=status]');
@@ -90,19 +93,31 @@ function iniciarColecao({ formId, listId, table, label, transform, forEdit }) {
         busy = submit.disabled = true;
         try { await action(); }
         catch (error) {
-            message.textContent = error.code === '23503'
-                ? 'Esta categoria está vinculada a matérias. Você pode desativá-la.' : error.message;
+            message.textContent = ({
+                '23503': usedMessage,
+                '23505': duplicateMessage,
+                '42501': permissionMessage,
+                'PGRST116': permissionMessage,
+            })[error.code] || error.message;
         } finally { busy = submit.disabled = false; }
     }
 
     async function reload() {
-        const { data, error } = await db.from(table).select('*').order('sort_order').order(label);
+        const { data, error } = await db.from(table).select('*').order(sort).order(label);
         if (error) throw error;
         list.replaceChildren();
         for (const row of data) {
-            const status = (row.is_active ? 'Ativo' : 'Inativo') + (row.is_featured ? ' · Destaque' : '');
+            const active = isActive(row);
             const item = Portal.element('li');
-            const caption = Portal.element('span', row[label] + (row.slug ? ' · ' + row.slug : '') + ' · ' + status);
+            const caption = Portal.element('div', '', 'portal-record-caption');
+            const heading = Portal.element('div', '', 'portal-record-heading');
+            const status = Portal.element('span', active ? 'Ativo' : 'Inativo', 'portal-record-badge');
+            status.dataset.active = String(Boolean(active));
+            heading.append(Portal.element('strong', row[label]), status);
+            if (row.is_featured) heading.append(Portal.element('span', 'Destaque', 'portal-record-badge portal-record-featured'));
+            caption.append(heading);
+            const description = describe(row);
+            if (description) caption.append(Portal.element('p', description));
             const actions = Portal.element('div', '', 'portal-actions');
             const edit = Portal.element('button', 'Editar', 'admin-button admin-button-secondary');
             const remove = Portal.element('button', 'Excluir', 'admin-button admin-button-secondary');
@@ -146,11 +161,42 @@ function iniciarColecao({ formId, listId, table, label, transform, forEdit }) {
     return run(reload);
 }
 
+function precoEmCentavos(value) {
+    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value);
+    if (!match) throw new Error('Informe um preço em reais, como 10,00.');
+    const cents = Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0'));
+    if (cents < 500 || cents > 1000000) throw new Error('O preço por vaga deve ficar entre R$ 5,00 e R$ 10.000,00.');
+    return cents;
+}
+
+const planPrice = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const planCategories = Object.fromEntries(Array.from(document.querySelectorAll('#portal-plans select option'))
+    .filter(option => option.value).map(option => [option.value, option.textContent]));
+
 exigirAdminPortal(() => Promise.all([
+    iniciarColecao({
+        formId: 'portal-plans', listId: 'plan-records', table: 'classified_shop_products', label: 'name',
+        sort: 'category',
+        isActive: row => row.active,
+        describe: row => planCategories[row.category] + ' · ' + row.duration_days + ' dias · ' + planPrice.format(row.unit_cents / 100) + ' por vaga',
+        transform: ({ price_brl, ...values }) => {
+            if (!values.name) throw new Error('Informe o nome do plano.');
+            return { ...values, unit_cents: precoEmCentavos(price_brl) };
+        },
+        forEdit: row => ({ ...row, price_brl: (row.unit_cents / 100).toFixed(2).replace('.', ',') }),
+        usedMessage: 'O plano está vinculado a compras. Desmarque “Disponível para compra” e salve para retirá-lo da loja.',
+        duplicateMessage: 'Já existe um plano para essa categoria com a mesma validade.',
+        permissionMessage: 'Não foi possível alterar o plano. Confira a permissão de administrador e se a migração 010 foi aplicada.',
+    }),
     iniciarConfiguracoes(),
-    iniciarColecao({ formId: 'portal-categories', listId: 'category-records', table: 'portal_categories', label: 'name' }),
+    iniciarColecao({
+        formId: 'portal-categories', listId: 'category-records', table: 'portal_categories', label: 'name',
+        describe: row => 'Slug: ' + row.slug + ' · Ordem: ' + row.sort_order,
+        usedMessage: 'Esta categoria está vinculada a matérias. Você pode desativá-la.',
+    }),
     iniciarColecao({
         formId: 'portal-videos', listId: 'video-records', table: 'portal_videos', label: 'title',
+        describe: row => 'Ordem: ' + row.sort_order,
         transform: ({ youtube_url, ...values }) => {
             const youtube_id = Portal.youtubeId(youtube_url);
             if (!youtube_id) throw new Error('Informe um link válido de vídeo do YouTube.');

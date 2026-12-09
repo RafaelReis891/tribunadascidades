@@ -20,38 +20,56 @@
         </div>
     </header>
     <main class="news-admin-main portal-admin" hidden>
-        <h1>Configurações do portal</h1>
-        <section class="admin-surface">
-            <h2>Redes sociais, clima e audiência</h2>
-            <form id="portal-settings">
+        <div class="portal-config-heading">
+            <h1>Configurações do portal</h1>
+            <nav class="portal-config-nav" aria-label="Seções de configurações">
+                <a href="#portal-plans-card">Planos da loja</a>
+                <a href="#portal-categories-card">Categorias</a>
+                <a href="#portal-videos-card">Vídeos</a>
+                <a href="#portal-settings-card">Integrações</a>
+            </nav>
+        </div>
+        <section class="admin-surface portal-config-card" id="portal-plans-card" aria-labelledby="portal-plans-title">
+            <div class="portal-config-card-heading">
+                <h2 id="portal-plans-title">Planos da loja</h2>
+                <p>Defina o preço por vaga, a validade e quais planos aparecem para compra.</p>
+            </div>
+            <form id="portal-plans">
                 <div class="portal-fields">
-                    <label class="admin-field">Facebook <input type="url" name="facebook_url"></label>
-                    <label class="admin-field">Instagram <input type="url" name="instagram_url"></label>
-                    <label class="admin-field">YouTube <input type="url" name="youtube_url"></label>
-                    <label class="admin-field">WhatsApp comercial <input type="tel" name="whatsapp" placeholder="+55 19 99999-9999"></label>
-                    <label class="admin-field">Cidade da previsão <input name="weather_city" maxlength="100" placeholder="Mogi Mirim, SP"><small>Informe as coordenadas com ponto ou vírgula.</small></label>
-                    <label class="admin-field">Latitude <input type="text" inputmode="decimal" name="weather_lat" placeholder="-22,43"></label>
-                    <label class="admin-field">Longitude <input type="text" inputmode="decimal" name="weather_lon" placeholder="-46,96"></label>
-                    <label class="admin-field">Measurement ID do GA4 <input name="analytics_id" placeholder="G-XXXXXXXXXX"></label>
-                    <label class="admin-field">Intervalo da rotação em segundos <input type="number" name="ads_rotation_seconds" min="5" max="120" required></label>
+                    <label class="admin-field">Nome do plano <input name="name" maxlength="120" required></label>
+                    <label class="admin-field">Categoria
+                        <select name="category" required>
+                            <option value="">Selecione</option>
+                            <option value="imoveis">Imóveis</option>
+                            <option value="carros-eletricos">Veículos · Carros elétricos</option>
+                            <option value="motos-eletricas">Veículos · Motos elétricas</option>
+                            <option value="comercios">Comércios</option>
+                        </select>
+                    </label>
+                    <label class="admin-field">Validade em dias <input type="number" name="duration_days" min="1" max="366" step="1" value="30" required></label>
+                    <label class="admin-field">Preço por vaga (R$) <input name="price_brl" inputmode="decimal" placeholder="10,00" maxlength="12" required></label>
                 </div>
-                <label><input type="checkbox" name="analytics_enabled"> Ativar Google Analytics com consentimento</label>
+                <label class="portal-config-check"><input type="checkbox" name="active"> Disponível para compra</label>
                 <div class="portal-actions">
-                    <button type="submit" class="admin-button admin-button-primary">Salvar configurações</button>
-                    <button type="button" id="use-mogi-mirim" class="admin-button admin-button-secondary">Usar Mogi Mirim na previsão</button>
+                    <button type="submit" class="admin-button admin-button-primary">Salvar plano</button>
+                    <button type="reset" class="admin-button admin-button-secondary">Novo plano</button>
                 </div>
                 <p role="status"></p>
             </form>
+            <ul id="plan-records" class="portal-records" aria-label="Planos cadastrados"></ul>
         </section>
-        <section class="admin-surface">
-            <h2>Categorias de matérias</h2>
+        <section class="admin-surface portal-config-card" id="portal-categories-card" aria-labelledby="portal-categories-title">
+            <div class="portal-config-card-heading">
+                <h2 id="portal-categories-title">Categorias de matérias</h2>
+                <p>Gerencie o nome, o endereço e a ordem no menu do portal.</p>
+            </div>
             <form id="portal-categories">
                 <div class="portal-fields">
                     <label class="admin-field">Nome <input name="name" maxlength="100" required></label>
                     <label class="admin-field">Slug <input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="120" required></label>
                     <label class="admin-field">Ordem <input type="number" name="sort_order" value="0" required></label>
                 </div>
-                <label><input type="checkbox" name="is_active" checked> Ativa</label>
+                <label class="portal-config-check"><input type="checkbox" name="is_active" checked> Ativa</label>
                 <div class="portal-actions">
                     <button class="admin-button admin-button-primary">Salvar categoria</button>
                     <button type="reset" class="admin-button admin-button-secondary">Nova categoria</button>
@@ -60,8 +78,11 @@
             </form>
             <ul id="category-records" class="portal-records"></ul>
         </section>
-        <section class="admin-surface">
-            <h2>Vídeos do YouTube</h2>
+        <section class="admin-surface portal-config-card" id="portal-videos-card" aria-labelledby="portal-videos-title">
+            <div class="portal-config-card-heading">
+                <h2 id="portal-videos-title">Vídeos do YouTube</h2>
+                <p>Escolha os vídeos exibidos no portal e quais ganham destaque.</p>
+            </div>
             <form id="portal-videos">
                 <div class="portal-fields">
                     <label class="admin-field">Link do vídeo <input type="url" name="youtube_url" required></label>
@@ -70,8 +91,8 @@
                     <label class="admin-field">Ordem <input type="number" name="sort_order" value="0" required></label>
                 </div>
                 <div class="portal-actions">
-                    <label><input type="checkbox" name="is_active" checked> Ativo</label>
-                    <label><input type="checkbox" name="is_featured"> Destaque</label>
+                    <label class="portal-config-check"><input type="checkbox" name="is_active" checked> Ativo</label>
+                    <label class="portal-config-check"><input type="checkbox" name="is_featured"> Destaque</label>
                 </div>
                 <div class="portal-actions">
                     <button class="admin-button admin-button-primary">Salvar vídeo</button>
@@ -80,6 +101,46 @@
                 <p role="status"></p>
             </form>
             <ul id="video-records" class="portal-records"></ul>
+        </section>
+        <section class="admin-surface portal-config-card" id="portal-settings-card" aria-labelledby="portal-settings-title">
+            <div class="portal-config-card-heading">
+                <h2 id="portal-settings-title">Integrações do portal</h2>
+                <p>Redes sociais, contato comercial, previsão, audiência e publicidade.</p>
+            </div>
+            <form id="portal-settings">
+                <fieldset class="portal-config-fieldset">
+                    <legend>Redes sociais e contato</legend>
+                    <div class="portal-fields">
+                    <label class="admin-field">Facebook <input type="url" name="facebook_url"></label>
+                    <label class="admin-field">Instagram <input type="url" name="instagram_url"></label>
+                    <label class="admin-field">YouTube <input type="url" name="youtube_url"></label>
+                    <label class="admin-field">WhatsApp comercial <input type="tel" name="whatsapp" placeholder="+55 19 99999-9999"></label>
+                    </div>
+                </fieldset>
+                <fieldset class="portal-config-fieldset">
+                    <legend>Previsão do tempo</legend>
+                    <div class="portal-fields">
+                    <label class="admin-field">Cidade da previsão <input name="weather_city" maxlength="100" placeholder="Mogi Mirim, SP"><small>Informe as coordenadas com ponto ou vírgula.</small></label>
+                    <label class="admin-field">Latitude <input type="text" inputmode="decimal" name="weather_lat" placeholder="-22,43"></label>
+                    <label class="admin-field">Longitude <input type="text" inputmode="decimal" name="weather_lon" placeholder="-46,96"></label>
+                    </div>
+                    <div class="portal-actions">
+                        <button type="button" id="use-mogi-mirim" class="admin-button admin-button-secondary">Usar Mogi Mirim na previsão</button>
+                    </div>
+                </fieldset>
+                <fieldset class="portal-config-fieldset">
+                    <legend>Audiência e publicidade</legend>
+                    <div class="portal-fields">
+                    <label class="admin-field">Measurement ID do GA4 <input name="analytics_id" placeholder="G-XXXXXXXXXX"></label>
+                    <label class="admin-field">Intervalo da rotação em segundos <input type="number" name="ads_rotation_seconds" min="5" max="120" required></label>
+                    </div>
+                    <label class="portal-config-check"><input type="checkbox" name="analytics_enabled"> Ativar Google Analytics com consentimento</label>
+                </fieldset>
+                <div class="portal-actions">
+                    <button type="submit" class="admin-button admin-button-primary">Salvar configurações</button>
+                </div>
+                <p role="status"></p>
+            </form>
         </section>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

@@ -532,6 +532,15 @@
     background: #f7f9fc;
 }
 #portal-account-records .portal-record-caption strong { color: #17243a; }
+#portal-account-records > .portal-account-admin {
+    background: #eaf1fa;
+    border-color: #b9cbe3;
+    border-inline-start: 3px solid #274b78;
+}
+#portal-account-records .portal-account-admin-badge {
+    background: #d5e3f5;
+    color: #23456d;
+}
 #portal-account-records .portal-actions { justify-content: flex-start; margin: 0; }
 #portal-account-records .admin-button { min-height: 34px; background: #fff; }
 #portal-account-records .admin-button:hover { background: #edf2f8; }

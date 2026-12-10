@@ -97,6 +97,7 @@ async function carregarClassificados() {
     const slug = params.get('categoria');
     const productSlug = slug === 'comercios' ? CommerceCatalog.slug(params.get('produto')) : null;
     const products = slug === 'comercios' ? await CommerceCatalog.get() : [];
+    const separateProducts = products.filter(product => product.managed).map(product => product.slug);
     for (const product of products) CATEGORIAS_COMERCIO.set(product.slug, product.name);
     const nome = productSlug ? CATEGORIAS_COMERCIO.get(productSlug) : CATEGORIAS_CLASSIFICADOS[slug];
     const titulo = document.getElementById('classifieds-title');
@@ -114,7 +115,7 @@ async function carregarClassificados() {
     commerceFilters.hidden = slug !== 'comercios';
     commerceChips.hidden = slug !== 'comercios';
     if (slug === 'comercios') {
-        const options = [{slug: 'all', name: 'Tudo'}, ...products.filter(product => product.is_active || product.slug === productSlug)];
+        const options = [{slug: 'all', name: 'Comércios gerais'}, ...products.filter(product => product.is_active || product.slug === productSlug)];
         const activeProduct = productSlug || 'all';
         function showProduct(value) {
             const url = new URL(location.href);
@@ -122,7 +123,7 @@ async function carregarClassificados() {
             else url.searchParams.set('produto', value);
             if (url.href !== location.href) location.assign(url.href);
         }
-        commerceCategoryFilter.replaceChildren(new Option('Todas as categorias', 'all'));
+        commerceCategoryFilter.replaceChildren(new Option('Comércios gerais', 'all'));
         commerceChips.replaceChildren();
         for (const option of options) {
             if (option.slug !== 'all') commerceCategoryFilter.add(new Option(option.name, option.slug));
@@ -149,6 +150,9 @@ async function carregarClassificados() {
     const results = await Promise.all(groups.map(category => {
         const query = db.rpc('classified_public_ads', { p_category: category });
         if (productSlug) query.eq('product_category', productSlug);
+        else if (category === 'comercios' && separateProducts.length) {
+            query.not('product_category', 'in', '(' + separateProducts.join(',') + ')');
+        }
         return query.order('created_at', { ascending: false }).limit(1000);
     }));
     const error = results.find(result => result.error)?.error;

@@ -67,15 +67,22 @@ async function iniciarContasPortal() {
 
     function draw(row) {
         const entry = Portal.element('li');
+        const isAdmin = row.role === 'admin';
         const caption = Portal.element('div', '', 'portal-record-caption');
-        caption.append(Portal.element('strong', row.email));
+        const heading = Portal.element('div', '', 'portal-record-heading');
+        heading.append(Portal.element('strong', row.email));
+        if (isAdmin) {
+            entry.classList.add('portal-account-admin');
+            heading.append(Portal.element('span', 'Administrador', 'portal-record-badge portal-account-admin-badge'));
+        }
+        caption.append(heading);
         const confirmation = row.email_confirmed_at ? 'E-mail confirmado' : 'Aguardando confirmação do e-mail';
-        const access = row.role === 'admin' ? 'Administrador' : accessLabels[row.status] || 'Sem perfil de anunciante';
+        const access = isAdmin ? '' : accessLabels[row.status] || 'Sem perfil de anunciante';
         const created = 'Cadastro em ' + date.format(new Date(row.created_at));
         const validity = row.expires_at ? ' · Validade até ' + row.expires_at.split('-').reverse().join('/') : '';
         caption.append(Portal.element('p', [row.business_name, confirmation, access, created].filter(Boolean).join(' · ') + validity));
         entry.append(caption);
-        if (row.role === 'admin') return entry;
+        if (isAdmin) return entry;
 
         const actions = Portal.element('div', '', 'portal-actions');
         actions.append(rowButton('Editar e-mail', () => openEditor('edit_email', row), true));

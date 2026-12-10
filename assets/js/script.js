@@ -1,7 +1,8 @@
 async function carregarPortal() {
     const categories = await Portal.getCategories();
     await carregarListaNoticias(document.getElementById('news-container'), categories, null, {
-        cover: document.getElementById('home-news-cover')
+        cover: document.getElementById('featured-news-cover'),
+        featuredCount: 5
     });
 }
 

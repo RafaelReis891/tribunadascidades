@@ -16,7 +16,12 @@ document.getElementById('signup-form').addEventListener('submit', async event =>
     const email = document.getElementById('signup-email').value.trim();
     const password = document.getElementById('signup-password').value;
     const { data, error } = await db.auth.signUp({
-        email, password, options: { data: { business_name: businessName } }
+        email,
+        password,
+        options: {
+            emailRedirectTo: new URL('classificados/cliente.html', PORTAL_BASE_URL).href,
+            data: { business_name: businessName }
+        }
     });
     if (error) { showAuthMessage(`Não foi possível criar a conta: ${error.message}`, 'error'); return; }
     showAuthMessage(data.session

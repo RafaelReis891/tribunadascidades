@@ -11,7 +11,9 @@ async function carregarCategoria() {
     }
     titulo.textContent = category.name;
     document.title = category.name + ' | Tribuna das Cidades';
-    await carregarListaNoticias(container, categories, category);
+    await carregarListaNoticias(container, categories, category, {
+        cover: document.getElementById('featured-news-cover')
+    });
 }
 
 carregarCategoria();

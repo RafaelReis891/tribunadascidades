@@ -24,6 +24,24 @@ const Portal = (() => {
         return node;
     }
 
+    function repeatedArticleHeading(heading, title) {
+        const normalize = text => (text || '').normalize('NFD').toLowerCase()
+            .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+        const first = normalize(heading);
+        const second = normalize(title);
+        if (!first || !second) return false;
+        if (first === second) return true;
+        if (Math.min(first.length, second.length) < 30) return false;
+
+        let start = 0;
+        while (first[start] && first[start] === second[start]) start++;
+        let end = 0;
+        while (end < Math.min(first.length, second.length) - start &&
+            first[first.length - 1 - end] === second[second.length - 1 - end]) end++;
+
+        return Math.max(first.length, second.length) - start - end <= 3;
+    }
+
     function articleContent(data) {
         const configPurify = {
             ADD_TAGS: ['iframe'],
@@ -35,7 +53,9 @@ const Portal = (() => {
         const htmlSeguro = DOMPurify.sanitize(data.content || '', configPurify);
         const documento = new DOMParser().parseFromString(htmlSeguro, 'text/html');
         const blocks = Array.from(documento.body.children);
-        const heading = blocks.find(block => block.matches('h1') && block.textContent.trim() === data.title);
+        const firstHeading = blocks.find(block => block.matches('h1'));
+        const heading = blocks.find(block => block.matches('h1') && block.textContent.trim() === data.title) ||
+            (firstHeading && repeatedArticleHeading(firstHeading.textContent, data.title) ? firstHeading : null);
         const legacySubtitle = heading?.nextElementSibling;
         const subtitle = documento.body.querySelector(':scope > [data-article-subtitle]') ||
             (legacySubtitle?.matches('p') && legacySubtitle.firstElementChild?.matches('strong') &&
@@ -43,7 +63,7 @@ const Portal = (() => {
                 ? legacySubtitle : null);
         subtitle?.remove();
         documento.querySelectorAll('h1').forEach(elemento => {
-            if (elemento.textContent.trim() === (data.title || '').trim()) elemento.remove();
+            if (elemento === heading || elemento.textContent.trim() === (data.title || '').trim()) elemento.remove();
         });
         documento.querySelectorAll('p').forEach(elemento => {
             const texto = elemento.textContent.trim();
@@ -61,38 +81,39 @@ const Portal = (() => {
 
     function coverCarousel(photos, title) {
         const image = element('img');
-        let index = 0;
-
-        function showPhoto() {
-            const photo = photos[index];
+        const controls = carousel(photos, 'Foto', 10000, photo => {
             image.alt = photo.alt === title ? '' : photo.alt;
             image.src = photo.getAttribute('src');
-        }
+        });
+        return { image, controls };
+    }
 
-        showPhoto();
-        if (photos.length === 1) return { image };
+    function carousel(items, label, interval, render) {
+        let index = 0;
+        render(items[index]);
+        if (items.length < 2) return null;
         const controls = element('div', '', 'cover-carousel-controls');
         controls.setAttribute('role', 'group');
-        controls.setAttribute('aria-label', 'Fotos da capa');
+        controls.setAttribute('aria-label', label === 'Foto' ? 'Fotos da capa' : 'Notícias em destaque');
         const previous = element('button', '‹');
         const next = element('button', '›');
         previous.type = next.type = 'button';
-        previous.setAttribute('aria-label', 'Foto anterior');
-        next.setAttribute('aria-label', 'Próxima foto');
+        previous.setAttribute('aria-label', label + ' anterior');
+        next.setAttribute('aria-label', 'Próxima ' + label.toLowerCase());
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         let timer;
 
         function move(step) {
-            index = (index + step + photos.length) % photos.length;
-            showPhoto();
+            index = (index + step + items.length) % items.length;
+            render(items[index]);
         }
 
         function restartTimer() {
             window.clearInterval(timer);
             if (!reducedMotion.matches) timer = window.setInterval(() => {
                 if (!controls.isConnected) window.clearInterval(timer);
-                else if (!document.hidden && !controls.querySelector(':focus-visible')) move(1);
-            }, 10000);
+                else if (!document.hidden && !controls.parentElement.querySelector(':focus-visible')) move(1);
+            }, interval);
         }
 
         for (const [button, step] of [[previous, -1], [next, 1]]) {
@@ -103,7 +124,7 @@ const Portal = (() => {
         }
         controls.append(previous, next);
         restartTimer();
-        return { image, controls };
+        return controls;
     }
 
     function youtubeId(value) {
@@ -160,5 +181,5 @@ const Portal = (() => {
         youtube: { label: 'YouTube', domains: ['youtube.com', 'www.youtube.com', 'youtu.be', 'm.youtube.com'] }
     };
 
-    return { element, articleContent, coverPhotos, coverCarousel, url, youtubeId, getCategories, getCategory, settingsData, whatsappLink, socials };
+    return { element, articleContent, coverPhotos, coverCarousel, carousel, url, youtubeId, getCategories, getCategory, settingsData, whatsappLink, socials };
 })();

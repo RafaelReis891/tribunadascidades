@@ -67,6 +67,6 @@ O portal não usa build. Publique index.html, .htaccess e as pastas admin/, clas
 
 No Apache, o [.htaccess](.htaccess) precisa estar habilitado, com mod_rewrite e permissão para as diretivas usadas. As URLs antigas com e sem extensão são encaminhadas aos novos caminhos, preservando parâmetros como id e categoria. A rota curta /categoria/mogi-mirim também é encaminhada para a categoria correspondente. Se usar outro servidor, reproduza os redirecionamentos e as regras de proteção nele.
 
-Em **Supabase → Authentication → URL Configuration**, mantenha a Site URL do domínio. Se houver uma URL de retorno explícita para a rota antiga de cadastro ou de anunciante, atualize-a para o novo caminho quando publicar. O código continua usando o fluxo de autenticação já configurado.
+Em **Supabase → Authentication → URL Configuration**, mantenha a Site URL no endereço público do portal, incluindo o subdiretório quando houver. Inclua também o endereço público completo de `classificados/cliente.html` em **Redirect URLs**. O cadastro usa esse endereço para retornar à área do anunciante após a confirmação de e-mail.
 
 Para a revisão manual, abra a página inicial, uma notícia por link novo e antigo, uma categoria pela rota curta e a vitrine com filtro. Confira o CSS e o JavaScript das páginas internas, o acesso aos painéis e o bloqueio HTTP de .env.local. O caminho da Edge Function não depende da reorganização do site.

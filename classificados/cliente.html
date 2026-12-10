@@ -34,6 +34,19 @@
             <div id="login-message" class="classified-message" aria-live="polite"></div>
         </section>
 
+        <section id="client-invite" class="classified-panel" aria-labelledby="client-invite-title" hidden>
+            <h2 id="client-invite-title">Defina sua senha</h2>
+            <p>Use a senha para entrar na sua conta de anunciante.</p>
+            <form id="client-invite-form" class="classified-form">
+                <label>Nova senha <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+                <div class="classified-form-actions">
+                    <button type="submit" class="btn btn-primary">Salvar senha</button>
+                    <button type="button" id="client-invite-logout" class="btn btn-secondary">Sair</button>
+                </div>
+            </form>
+            <div id="client-invite-message" class="classified-message" role="status"></div>
+        </section>
+
         <section id="client-dashboard" class="classified-panel" hidden>
             <div class="classified-dashboard-header">
                 <div>
@@ -111,7 +124,7 @@
                     </div>
                     <label>Bairro<input id="ad-neighborhood" type="text" maxlength="100" placeholder="Ex.: Centro"></label>
                     <div id="commerce-product-details" class="commerce-product-details" hidden>
-                        <label>Categoria do produto<select id="ad-product-category" required><option value="">Selecione</option><option value="alimentos">Alimentos e bebidas</option><option value="mercados">Mercados e mercearias</option><option value="restaurantes">Restaurantes e lanchonetes</option><option value="padarias">Padarias e cafés</option><option value="moda">Moda e acessórios</option><option value="casa">Casa e decoração</option><option value="eletronicos">Eletrônicos</option><option value="beleza">Beleza e cuidados</option><option value="saude">Saúde e bem-estar</option><option value="automotivo">Automotivo</option><option value="pets">Pets</option><option value="servicos">Serviços</option><option value="outros">Outros</option></select></label>
+                        <label>Categoria do produto<select id="ad-product-category" required><option value="">Selecione</option></select></label>
                         <div class="classified-form-grid">
                             <label>Preço normal (R$)<input id="ad-original-price" type="number" min="0" step="0.01" placeholder="Opcional"></label>
                             <label>Oferta válida até<input id="ad-offer-ends" type="date"><small>Deixe em branco para um produto sem prazo de oferta.</small></label>
@@ -137,5 +150,7 @@
             </form>
         </dialog>
     </main>
-    <script src="../config/supabase.js"></script><script src="../assets/js/classificados-cliente.js"></script>
+    <script src="../config/supabase.js"></script>
+    <script src="../assets/js/classified-commerce-catalog.js"></script>
+    <script src="../assets/js/classificados-cliente.js"></script>
 </body></html>

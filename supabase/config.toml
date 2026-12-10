@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.asaas-classified-webhook]
 verify_jwt = false
+
+[functions.portal-accounts]
+verify_jwt = false

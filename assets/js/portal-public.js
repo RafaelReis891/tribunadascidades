@@ -21,9 +21,13 @@ async function iniciarNavegacaoPortal() {
     };
     for (const item of categories.filter(category => category.is_active)) {
         const link = Portal.element('a', item.name);
-        link.href = new URL('pages/categoria.html?cidade=' + encodeURIComponent(item.slug), PORTAL_BASE_URL).href;
-        if (selected?.slug === item.slug) link.setAttribute('aria-current', 'page');
         const group = item.menu_group ?? (cityRoutes.has(item.slug) ? 'cities' : 'sections');
+        if (group === 'classifieds') {
+            link.href = new URL('classificados/index.html?categoria=comercios&produto=' + encodeURIComponent(item.slug), PORTAL_BASE_URL).href;
+        } else {
+            link.href = new URL('pages/categoria.html?cidade=' + encodeURIComponent(item.slug), PORTAL_BASE_URL).href;
+            if (selected?.slug === item.slug) link.setAttribute('aria-current', 'page');
+        }
         lists[group].append(link);
     }
 
@@ -32,6 +36,7 @@ async function iniciarNavegacaoPortal() {
         panel.replaceChildren(links);
     }
     classifieds?.append(lists.classifieds);
+    marcarClassificadoAtual();
 }
 
 function marcarClassificadoAtual() {
@@ -40,10 +45,16 @@ function marcarClassificadoAtual() {
     const first = new URL(nav.querySelector('a').href);
     const locationPath = path => path.replace(/index\.html$/, '').replace(/\/$/, '');
     if (locationPath(first.pathname) !== locationPath(location.pathname)) return;
-    const value = new URL(location.href).searchParams.get('categoria');
+    const params = new URL(location.href).searchParams;
+    const value = params.get('categoria');
+    const product = params.get('produto')?.replace(/^pet$/, 'pets') || null;
     const category = ['carros-eletricos', 'motos-eletricas'].includes(value) ? 'veiculos' : value;
     for (const link of nav.querySelectorAll('a')) {
-        if (new URL(link.href).searchParams.get('categoria') === category) link.setAttribute('aria-current', 'page');
+        const linkParams = new URL(link.href).searchParams;
+        const linkProduct = linkParams.get('produto')?.replace(/^pet$/, 'pets') || null;
+        if (linkParams.get('categoria') === category && linkProduct === product) {
+            link.setAttribute('aria-current', 'page');
+        }
     }
 }
 

@@ -113,7 +113,7 @@ async function iniciarConfiguracoes() {
 function iniciarColecao({ formId, listId, table, label, transform, forEdit,
     sort = 'sort_order', isActive = row => row.is_active, describe = () => '',
     usedMessage = 'Este registro está em uso. Você pode desativá-lo.',
-    duplicateMessage, permissionMessage, missingColumnMessage }) {
+    duplicateMessage, permissionMessage, missingColumnMessage, beforeReload, onChange, refreshOn }) {
     const form = document.getElementById(formId);
     const list = document.getElementById(listId);
     const message = form.querySelector('[role=status]');
@@ -137,6 +137,7 @@ function iniciarColecao({ formId, listId, table, label, transform, forEdit,
     }
 
     async function reload() {
+        await beforeReload?.();
         const { data, error } = await db.from(table).select('*').order(sort).order(label);
         if (error) throw error;
         list.replaceChildren();
@@ -169,6 +170,7 @@ function iniciarColecao({ formId, listId, table, label, transform, forEdit,
                 if (error) throw error;
                 if (selectedId === row.id) form.reset();
                 message.textContent = 'Registro excluído.';
+                onChange?.();
                 await reload();
             }));
             actions.append(edit, remove);
@@ -189,9 +191,11 @@ function iniciarColecao({ formId, listId, table, label, transform, forEdit,
             if (error) throw error;
             form.reset();
             message.textContent = 'Registro salvo.';
+            onChange?.();
             await reload();
         });
     });
+    if (refreshOn) document.addEventListener(refreshOn, () => run(reload));
     return run(reload);
 }
 
@@ -256,24 +260,41 @@ async function iniciarPlanosRenovacao() {
 }
 
 const planPrice = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-const planCategories = Object.fromEntries(Array.from(document.querySelectorAll('#portal-plans select option'))
+const planCategory = document.querySelector('#portal-plans [name="category"]');
+const planCategories = Object.fromEntries(Array.from(planCategory.options)
     .filter(option => option.value).map(option => [option.value, option.textContent]));
 const categoryMenus = Object.fromEntries(Array.from(document.querySelectorAll('#portal-categories select option'))
     .filter(option => option.value).map(option => [option.value, option.textContent]));
 
 iniciarSecoesConfiguracao();
 exigirAdminPortal(() => Promise.all([
+    iniciarContasPortal(),
     iniciarPlanosRenovacao(),
     iniciarColecao({
         formId: 'portal-plans', listId: 'plan-records', table: 'classified_shop_products', label: 'name',
         sort: 'category',
+        refreshOn: 'commerce-category-changed',
+        beforeReload: async () => {
+            const categories = await CommerceCatalog.get(true);
+            const selected = planCategory.value;
+            planCategory.querySelectorAll('[data-commerce-option]').forEach(option => option.remove());
+            for (const category of categories.filter(item => item.managed)) {
+                const label = category.name + (category.is_active ? '' : ' (desativada)');
+                const option = new Option(label, category.slot_key);
+                option.dataset.commerceOption = '';
+                planCategories[category.slot_key] = label;
+                planCategory.add(option);
+            }
+            planCategory.value = selected;
+        },
         isActive: row => row.active,
-        describe: row => planCategories[row.category] + ' · ' + row.duration_days + ' dias · ' + planPrice.format(row.unit_cents / 100) + ' por vaga',
+        describe: row => (planCategories[row.category] || row.category) + ' · ' + row.duration_days + ' dias · ' +
+            (row.unit_cents == null ? 'Preço a definir' : planPrice.format(row.unit_cents / 100) + ' por vaga'),
         transform: ({ price_brl, ...values }) => {
             if (!values.name) throw new Error('Informe o nome do plano.');
-            return { ...values, unit_cents: precoEmCentavos(price_brl) };
+            return { ...values, unit_cents: price_brl || values.active ? precoEmCentavos(price_brl) : null };
         },
-        forEdit: row => ({ ...row, price_brl: (row.unit_cents / 100).toFixed(2).replace('.', ',') }),
+        forEdit: row => ({ ...row, price_brl: row.unit_cents == null ? '' : (row.unit_cents / 100).toFixed(2).replace('.', ',') }),
         usedMessage: 'O plano está vinculado a compras. Desmarque “Disponível para compra” e salve para retirá-lo da loja.',
         duplicateMessage: 'Já existe um plano para essa categoria com a mesma validade.',
         permissionMessage: 'Não foi possível alterar o plano. Confira a permissão de administrador e se a migração 010 foi aplicada.',
@@ -281,6 +302,7 @@ exigirAdminPortal(() => Promise.all([
     iniciarConfiguracoes(),
     iniciarColecao({
         formId: 'portal-categories', listId: 'category-records', table: 'portal_categories', label: 'name',
+        onChange: () => document.dispatchEvent(new Event('commerce-category-changed')),
         describe: row => 'Slug: ' + row.slug + ' · Menu: ' + (categoryMenus[row.menu_group] || 'Não definido') +
             ' · Ordem: ' + row.sort_order,
         usedMessage: 'Esta categoria está vinculada a matérias. Você pode desativá-la.',

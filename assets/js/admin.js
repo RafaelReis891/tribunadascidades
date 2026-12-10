@@ -132,7 +132,7 @@ function exibirCapas() {
 }
 
 function preencherCategoriasDoEditor(article) {
-    const active = editorCategories.filter(item => item.is_active && item.id);
+    const active = editorCategories.filter(item => item.is_active && item.id && item.menu_group !== 'classifieds');
     categoryInput.replaceChildren(new Option(active.length ? 'Selecione uma categoria' : 'Nenhuma categoria ativa', ''));
     for (const item of active) categoryInput.add(new Option(item.name, item.id));
 
@@ -140,7 +140,7 @@ function preencherCategoriasDoEditor(article) {
     const currentValue = article.category_id || 'legacy';
     if (![...categoryInput.options].some(option => option.value === currentValue)) {
         const current = editorCategories.find(item => item.id === article.category_id);
-        const label = current ? current.name + ' (inativa)' : article.category || 'Sem categoria';
+        const label = current ? current.name + (current.is_active ? ' (categoria anterior)' : ' (inativa)') : article.category || 'Sem categoria';
         categoryInput.add(new Option(label, currentValue));
     }
     categoryInput.value = currentValue;

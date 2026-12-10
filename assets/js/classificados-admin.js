@@ -2,6 +2,7 @@ const ADMIN_CATEGORIAS = {
     imoveis: 'Imóveis', 'carros-eletricos': 'Carros elétricos',
     'motos-eletricas': 'Motos elétricas', comercios: 'Comércios'
 };
+let adminCommerceCategories = [];
 const adminLogin = document.getElementById('admin-login-panel');
 const adminDashboard = document.getElementById('admin-dashboard');
 const adminMessage = document.getElementById('admin-message');
@@ -48,6 +49,7 @@ async function abrirPainelAdmin() {
         await db.auth.signOut(); return;
     }
     adminLogin.hidden = true; adminDashboard.hidden = false;
+    adminCommerceCategories = await CommerceCatalog.get();
     await carregarClientes();
 }
 
@@ -149,10 +151,14 @@ function criarCartaoCliente(client) {
     const quotaTitle = document.createElement('h4'); quotaTitle.textContent = 'Vagas contratadas'; editor.append(fields, quotaTitle);
     const quotaFields = document.createElement('div'); quotaFields.className = 'admin-quota-fields';
     const quotaInputs = {};
-    Object.entries(ADMIN_CATEGORIAS).forEach(([category, label]) => {
+    const existingSlots = new Map(client.classified_client_slots?.map(slot => [slot.category, slot.slots]));
+    const dedicatedCategories = adminCommerceCategories
+        .filter(item => item.managed && (item.is_active || existingSlots.has(item.slot_key)))
+        .map(item => [item.slot_key, item.name + (item.is_active ? '' : ' (desativada)')]);
+    [...Object.entries(ADMIN_CATEGORIAS), ...dedicatedCategories].forEach(([category, label]) => {
         const wrapper = document.createElement('label'); wrapper.textContent = label;
         const input = document.createElement('input'); input.type = 'number'; input.min = '0'; input.step = '1';
-        input.value = client.classified_client_slots?.find(slot => slot.category === category)?.slots || 0;
+        input.value = existingSlots.get(category) || 0;
         quotaInputs[category] = input; wrapper.appendChild(input); quotaFields.appendChild(wrapper);
     });
     editor.append(quotaFields);
@@ -173,7 +179,7 @@ function criarCartaoCliente(client) {
             if (accountError) throw accountError;
             const quotaRows = Object.entries(quotaInputs).map(([category, input]) => ({
                 client_id: client.id, category, slots: Math.max(0, Number.parseInt(input.value || '0', 10))
-            }));
+            })).filter(row => row.slots > 0 || existingSlots.has(row.category));
             const { error: quotaError } = await db.from('classified_client_slots').upsert(quotaRows, { onConflict: 'client_id,category' });
             if (quotaError) throw quotaError;
             adminNotice('Contrato e vagas atualizados.', 'success');

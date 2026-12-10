@@ -516,6 +516,25 @@
 .portal-config-card [role="status"]:not(:empty) { margin: .5rem 0; }
 .portal-config-card .portal-records { margin-top: .75rem; }
 .portal-config-card .portal-records li { padding: .6rem 0; }
+#portal-account-records {
+    display: grid;
+    gap: .65rem;
+}
+#portal-account-records > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    align-items: start;
+    gap: .65rem;
+    padding: .8rem 1rem;
+    border: 1px solid #e1e7f0;
+    border-radius: .55rem;
+    background: #f7f9fc;
+}
+#portal-account-records .portal-record-caption strong { color: #17243a; }
+#portal-account-records .portal-actions { justify-content: flex-start; margin: 0; }
+#portal-account-records .admin-button { min-height: 34px; background: #fff; }
+#portal-account-records .admin-button:hover { background: #edf2f8; }
 #renewal-admin-plans {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));

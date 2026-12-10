@@ -24,12 +24,73 @@
             <h1>Configurações do portal</h1>
         </div>
         <nav class="portal-config-nav" aria-label="Seções de configurações">
-            <a href="#portal-categories-card">Categorias de matérias</a>
+            <a href="#portal-categories-card">Categorias do portal</a>
             <a href="#portal-videos-card">Vídeos do YouTube</a>
             <a href="#portal-settings-card">Integrações</a>
             <a href="#portal-plans-card">Planos da loja</a>
             <a href="#portal-renewals-card">Renovação de licença</a>
+            <a href="#portal-accounts-card">Contas e e-mails</a>
         </nav>
+        <section class="admin-surface portal-config-card" id="portal-accounts-card" aria-labelledby="portal-accounts-title">
+            <div class="portal-config-card-heading">
+                <h2 id="portal-accounts-title">Contas e e-mails</h2>
+                <p>Acompanhe a confirmação de e-mail e a liberação de acesso dos anunciantes.</p>
+            </div>
+            <form id="portal-account-search">
+                <div class="portal-fields">
+                    <label class="admin-field">Buscar por nome ou e-mail <input name="query" type="search" maxlength="254"></label>
+                    <label class="admin-field">Situação
+                        <select name="filter">
+                            <option value="all">Todas as contas</option>
+                            <option value="unconfirmed">Aguardando confirmação do e-mail</option>
+                            <option value="pending">Aguardando aprovação</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="portal-actions">
+                    <button type="submit" class="admin-button admin-button-secondary">Buscar</button>
+                    <button type="button" id="portal-account-invite" class="admin-button admin-button-primary" aria-haspopup="dialog">Convidar anunciante</button>
+                </div>
+            </form>
+            <p id="portal-account-status" role="status"></p>
+            <ul id="portal-account-records" class="portal-records" aria-label="Contas cadastradas"></ul>
+            <div class="portal-actions" id="portal-account-pagination" hidden>
+                <button type="button" id="portal-account-previous" class="admin-button admin-button-secondary">Anterior</button>
+                <span id="portal-account-page"></span>
+                <button type="button" id="portal-account-next" class="admin-button admin-button-secondary">Próxima</button>
+            </div>
+            <dialog id="portal-account-dialog" class="admin-delete-dialog" aria-labelledby="portal-account-dialog-title">
+                <h2 id="portal-account-dialog-title"></h2>
+                <form id="portal-account-form">
+                    <fieldset class="portal-config-fieldset" id="portal-account-email-fields">
+                        <legend>Dados da conta</legend>
+                        <label class="admin-field" id="portal-account-invite-name">Nome do anunciante
+                            <input name="invite_name" maxlength="120" required>
+                        </label>
+                        <label class="admin-field">E-mail <input name="email" type="email" maxlength="254" required></label>
+                        <p id="portal-account-email-note"></p>
+                    </fieldset>
+                    <fieldset class="portal-config-fieldset" id="portal-account-access-fields">
+                        <legend>Acesso aos classificados</legend>
+                        <label class="admin-field">Nome do anunciante <input name="business_name" maxlength="120" required></label>
+                        <label class="admin-field">Situação
+                            <select name="status">
+                                <option value="pending">Aguardando aprovação</option>
+                                <option value="active">Acesso liberado</option>
+                                <option value="suspended">Acesso suspenso</option>
+                            </select>
+                        </label>
+                        <label class="admin-field">Validade do acesso <input name="expires_at" type="date"></label>
+                        <p>As vagas são gerenciadas no painel de <a href="classificados-admin.html">Classificados</a>.</p>
+                    </fieldset>
+                    <p id="portal-account-form-status" role="status"></p>
+                    <div class="portal-actions">
+                        <button type="button" id="portal-account-cancel" class="admin-button admin-button-secondary">Cancelar</button>
+                        <button type="submit" class="admin-button admin-button-primary">Salvar</button>
+                    </div>
+                </form>
+            </dialog>
+        </section>
         <section class="admin-surface portal-config-card" id="portal-plans-card" aria-labelledby="portal-plans-title">
             <div class="portal-config-card-heading">
                 <h2 id="portal-plans-title">Planos da loja</h2>
@@ -48,7 +109,7 @@
                         </select>
                     </label>
                     <label class="admin-field">Validade em dias <input type="number" name="duration_days" min="1" max="366" step="1" value="30" required></label>
-                    <label class="admin-field">Preço por vaga (R$) <input name="price_brl" inputmode="decimal" placeholder="10,00" maxlength="12" required></label>
+                    <label class="admin-field">Preço por vaga (R$) <input name="price_brl" inputmode="decimal" placeholder="10,00" maxlength="12"></label>
                 </div>
                 <label class="portal-config-check"><input type="checkbox" name="active"> Disponível para compra</label>
                 <div class="portal-actions">
@@ -70,13 +131,13 @@
         </section>
         <section class="admin-surface portal-config-card" id="portal-categories-card" aria-labelledby="portal-categories-title">
             <div class="portal-config-card-heading">
-                <h2 id="portal-categories-title">Categorias de matérias</h2>
-                <p>Escolha em qual menu a categoria aparece e defina a ordem dos links.</p>
+                <h2 id="portal-categories-title">Categorias do portal</h2>
+                <p>Em Cidades e Editorias, a categoria reúne matérias. Em Classificados, ela abre um filtro de anúncios e cria um rascunho em <a href="#portal-plans-card">Planos da loja</a>.</p>
             </div>
             <form id="portal-categories">
                 <div class="portal-fields">
                     <label class="admin-field">Nome <input name="name" maxlength="100" required></label>
-                    <label class="admin-field">Slug <input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="120" required></label>
+                    <label class="admin-field">Slug <input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="120" placeholder="pet" required><small>Use letras minúsculas, números e hífens.</small></label>
                     <label class="admin-field">Menu
                         <select name="menu_group" required>
                             <option value="">Selecione um menu</option>
@@ -167,6 +228,8 @@
     <script src="../config/supabase.js"></script>
     <script src="../assets/js/portal.js"></script>
     <script src="../assets/js/portal-auth.js"></script>
+    <script src="../assets/js/portal-accounts.js"></script>
+    <script src="../assets/js/classified-commerce-catalog.js"></script>
     <script src="../assets/js/portal-admin.js"></script>
 </body>
 </html>

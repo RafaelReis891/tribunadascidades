@@ -36,6 +36,7 @@ tribuna-das-cidades/
 | Matérias | /pages/noticia.html?id=... | assets/js/noticia.js |
 | Editor de notícias | /admin/ | assets/js/admin.js |
 | Configurações | /admin/portal-admin.html | assets/js/portal-admin.js |
+| Contas e e-mails | /admin/portal-admin.html#portal-accounts-card | assets/js/portal-accounts.js |
 | Publicidade | /admin/ads.html | assets/js/ads.js |
 | Gestão de classificados | /admin/classificados-admin.html | assets/js/classificados-admin.js |
 | Vitrine | /classificados/index.html?categoria=... | assets/js/classificados.js |
@@ -68,5 +69,9 @@ O portal não usa build. Publique index.html, .htaccess e as pastas admin/, clas
 No Apache, o [.htaccess](.htaccess) precisa estar habilitado, com mod_rewrite e permissão para as diretivas usadas. As URLs antigas com e sem extensão são encaminhadas aos novos caminhos, preservando parâmetros como id e categoria. A rota curta /categoria/mogi-mirim também é encaminhada para a categoria correspondente. Se usar outro servidor, reproduza os redirecionamentos e as regras de proteção nele.
 
 Em **Supabase → Authentication → URL Configuration**, mantenha a Site URL no endereço público do portal, incluindo o subdiretório quando houver. Inclua também o endereço público completo de `classificados/cliente.html` em **Redirect URLs**. O cadastro usa esse endereço para retornar à área do anunciante após a confirmação de e-mail.
+
+Para ativar **Contas e e-mails**, aplique a [migração 013](supabase/migrations/manual/013_admin_contas_portal.sql) e publique a função Edge com `supabase functions deploy portal-accounts`. O convite usa o SMTP do Supabase e retorna à área do anunciante para definir uma senha. A função usa o endereço do sgames.site por padrão. Ao migrar de domínio, configure `PORTAL_ACCOUNT_REDIRECT_URL` nos segredos das Edge Functions com a nova URL completa de `classificados/cliente.html` e permita essa URL no Supabase Auth.
+
+Para vincular categorias do menu a anúncios, aplique a [migração 014](supabase/migrations/manual/014_categorias_comercio.sql) antes de publicar os arquivos. Em **Configurações → Categorias do portal**, escolha **Classificados** para incluir o link no menu e o filtro em Comércios. A categoria cria um plano de 30 dias em rascunho. Em **Planos da loja**, defina o valor e a validade e marque **Disponível para compra**. O administrador também pode conceder vagas por categoria no painel **Classificados**. O slug `pet` reutiliza a categoria `pets` existente. As vagas dedicadas só permitem publicar na categoria comprada, e as vagas gerais continuam atendendo às subcategorias antigas.
 
 Para a revisão manual, abra a página inicial, uma notícia por link novo e antigo, uma categoria pela rota curta e a vitrine com filtro. Confira o CSS e o JavaScript das páginas internas, o acesso aos painéis e o bloqueio HTTP de .env.local. O caminho da Edge Function não depende da reorganização do site.

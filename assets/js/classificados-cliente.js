@@ -2,14 +2,8 @@ const CATEGORIAS_CLIENTE = {
     imoveis: 'Imóveis', 'carros-eletricos': 'Carros Elétricos',
     'motos-eletricas': 'Motos Elétricas', comercios: 'Comércios'
 };
-const CATEGORIAS_PRODUTO_CLIENTE = {
-    alimentos: 'Alimentos e bebidas', mercados: 'Mercados e mercearias',
-    restaurantes: 'Restaurantes e lanchonetes', padarias: 'Padarias e cafés',
-    moda: 'Moda e acessórios', casa: 'Casa e decoração', eletronicos: 'Eletrônicos',
-    beleza: 'Beleza e cuidados', saude: 'Saúde e bem-estar', automotivo: 'Automotivo',
-    pets: 'Pets', servicos: 'Serviços', outros: 'Outros'
-};
 const loginPanel = document.getElementById('client-login');
+const invitePanel = document.getElementById('client-invite');
 const dashboard = document.getElementById('client-dashboard');
 const portalAdminLink = document.getElementById('client-portal-admin');
 let portalAccessCheck;
@@ -25,6 +19,7 @@ const adMessage = document.getElementById('ad-form-message');
 let clientUser;
 let clientAccount;
 let clientQuotas = [];
+let clientCommerceCategories = [];
 let shopCapacityAvailable = false;
 let publiclyVisibleAds = new Set();
 let clientAds = [];
@@ -32,7 +27,10 @@ let editingAdId = null;
 let editingImageUrls = [];
 
 function clientMessage(element, text, type = 'info') { element.className = `classified-message ${type}`; element.textContent = text; }
-function clientCategoryName(slug) { return CATEGORIAS_CLIENTE[slug] || slug; }
+function clientCategoryName(slug) {
+    return CATEGORIAS_CLIENTE[slug] || clientCommerceCategories.find(item => item.slot_key === slug)?.name || slug;
+}
+function adSlot(ad) { return ad.commerce_slot_key || ad.category; }
 
 document.getElementById('client-login-form').addEventListener('submit', async event => {
     event.preventDefault();
@@ -44,16 +42,58 @@ document.getElementById('client-login-form').addEventListener('submit', async ev
     else await carregarPainelCliente();
 });
 document.getElementById('client-logout').addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
+document.getElementById('client-invite-logout').addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
+document.getElementById('client-invite-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = form.querySelector('button[type=submit]');
+    const message = document.getElementById('client-invite-message');
+    submit.disabled = true;
+    try {
+        const { error } = await db.auth.updateUser({
+            password: form.elements.password.value,
+            data: { portal_password_set: true }
+        });
+        if (error) throw error;
+        form.reset();
+        await carregarPainelCliente();
+    } catch (error) {
+        clientMessage(message, 'Não foi possível definir a senha. ' + error.message, 'error');
+    } finally {
+        submit.disabled = false;
+    }
+});
 document.getElementById('save-client-logo').addEventListener('click', salvarLogoCliente);
 document.getElementById('ad-images').addEventListener('change', renderizarPreviewFotos);
-document.getElementById('ad-category').addEventListener('change', atualizarCamposImovel);
+document.getElementById('ad-category').addEventListener('change', () => atualizarCamposImovel());
 
-function atualizarCamposImovel() {
-    const category = document.getElementById('ad-category').value;
+function atualizarCamposImovel(currentProduct) {
+    const slot = document.getElementById('ad-category').value;
+    const dedicated = clientCommerceCategories.find(item => item.slot_key === slot);
+    const category = dedicated ? 'comercios' : slot;
     document.getElementById('property-details').hidden = category !== 'imoveis';
     const commerceFields = document.getElementById('commerce-product-details');
     commerceFields.hidden = category !== 'comercios';
-    document.getElementById('ad-product-category').required = category === 'comercios';
+    const productSelect = document.getElementById('ad-product-category');
+    const selected = currentProduct ?? productSelect.value;
+    productSelect.replaceChildren(new Option('Selecione', ''));
+    if (dedicated) {
+        productSelect.add(new Option(dedicated.name, dedicated.slug));
+        productSelect.value = dedicated.slug;
+    } else if (category === 'comercios') {
+        const current = clientAds.find(ad => ad.id === editingAdId)?.product_category;
+        for (const product of clientCommerceCategories) {
+            if ((product.is_legacy && product.is_active) || product.slug === current) {
+                productSelect.add(new Option(product.name, product.slug));
+            }
+        }
+        if (current && ![...productSelect.options].some(option => option.value === current)) {
+            productSelect.add(new Option(current, current));
+        }
+        productSelect.value = [...productSelect.options].some(option => option.value === selected) ? selected : '';
+    }
+    productSelect.disabled = Boolean(dedicated);
+    productSelect.required = category === 'comercios';
     document.getElementById('ad-price-label').firstChild.textContent = category === 'comercios' ? 'Preço promocional (R$)' : 'Preço (R$)';
 }
 
@@ -111,8 +151,11 @@ async function carregarPainelCliente() {
     const { data: sessionData } = await db.auth.getSession();
     clientUser = sessionData.session?.user;
     verificarAcessoPortal(clientUser);
-    if (!clientUser) { loginPanel.hidden = false; dashboard.hidden = true; return; }
-    loginPanel.hidden = true; dashboard.hidden = false;
+    const needsPassword = Boolean(clientUser?.user_metadata?.portal_invite && !clientUser.user_metadata.portal_password_set);
+    loginPanel.hidden = Boolean(clientUser);
+    invitePanel.hidden = !needsPassword;
+    dashboard.hidden = !clientUser || needsPassword;
+    if (!clientUser || needsPassword) return;
     const { data: account, error } = await db.from('classified_clients')
         .select('id,business_name,logo_url,status,expires_at').eq('user_id', clientUser.id).maybeSingle();
     if (error || !account) {
@@ -122,10 +165,12 @@ async function carregarPainelCliente() {
     clientAccount = account;
     atualizarPreviewLogo();
     document.getElementById('client-account-summary').textContent = account.business_name;
-    const [capacity, renewal] = await Promise.all([
+    const [capacity, renewal, commerceCategories] = await Promise.all([
         db.rpc('classified_shop_my_capacity'),
         db.rpc('classified_account_my_renewal').maybeSingle(),
+        CommerceCatalog.get(),
     ]);
+    clientCommerceCategories = commerceCategories;
     document.getElementById('client-renew-license').hidden = !renewal.data?.can_renew;
     if (capacity.error && !['PGRST202', '42883'].includes(capacity.error.code)) {
         clientMessage(document.getElementById('client-status-message'), 'Não foi possível consultar as vagas. Recarregue a página.', 'error');
@@ -141,7 +186,8 @@ async function carregarPainelCliente() {
         clientQuotas = quotas || [];
     }
     const { data: ads, error: adsError } = await db.from('classified_ads')
-        .select('id,category,title,description,price,price_amount,original_price,offer_ends_at,product_category,location,city,neighborhood,property_type,bedrooms,parking_spaces,whatsapp,image_url,image_urls,status,created_at,updated_at')
+        .select('id,category,title,description,price,price_amount,original_price,offer_ends_at,product_category,location,city,neighborhood,property_type,bedrooms,parking_spaces,whatsapp,image_url,image_urls,status,created_at,updated_at' +
+            (clientCommerceCategories.some(item => item.slot_key) ? ',commerce_slot_key' : ''))
         .eq('client_id', account.id).order('updated_at', { ascending: false });
     if (adsError) { clientMessage(document.getElementById('client-status-message'), adsError.message, 'error'); return; }
     clientAds = ads || [];
@@ -160,7 +206,7 @@ function atualizarVitrineDoAnunciante() {
     const ordered = clientAds.filter(ad => ad.status === 'published')
         .sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || a.id.localeCompare(b.id));
     for (const quota of clientQuotas) {
-        for (const ad of ordered.filter(item => item.category === quota.category).slice(0, quota.slots)) {
+        for (const ad of ordered.filter(item => adSlot(item) === quota.category).slice(0, quota.slots)) {
             publiclyVisibleAds.add(ad.id);
         }
     }
@@ -172,7 +218,7 @@ function situacaoAnuncio(ad, today) {
     if (ad.category === 'comercios' && ad.offer_ends_at && ad.offer_ends_at < today) return 'expired';
     if (shopCapacityAvailable && publiclyVisibleAds.has(ad.id)) return 'active';
     const manualExpired = clientAccount.expires_at && clientAccount.expires_at < today;
-    const purchased = clientQuotas.find(item => item.category === ad.category);
+    const purchased = clientQuotas.find(item => item.category === adSlot(ad));
     if (clientAccount.status !== 'suspended' && (manualExpired || purchased?.had_purchase)) return 'expired';
     if (shopCapacityAvailable) return 'inactive';
     return clientAccount.expires_at && contaPodePublicar(today) ? 'active' : 'inactive';
@@ -191,7 +237,7 @@ function atualizarResumoAnuncios(today) {
 
 function vagasDaCategoria(category, today) {
     const limit = contaPodePublicar(today) ? clientQuotas.find(item => item.category === category)?.slots || 0 : 0;
-    const used = clientAds.filter(ad => ad.category === category && ad.status === 'published').length;
+    const used = clientAds.filter(ad => adSlot(ad) === category && ad.status === 'published').length;
     return { limit, free: Math.max(0, limit - used) };
 }
 
@@ -218,7 +264,10 @@ function renderizarPainelCliente() {
     }
 
     const quotaBox = document.getElementById('client-quotas'); quotaBox.replaceChildren();
-    Object.entries(CATEGORIAS_CLIENTE).forEach(([category, label]) => {
+    const dedicated = clientCommerceCategories.filter(item => item.managed && (
+        item.is_active || clientQuotas.some(quota => quota.category === item.slot_key && (quota.slots > 0 || quota.had_purchase))
+    ));
+    [...Object.entries(CATEGORIAS_CLIENTE), ...dedicated.map(item => [item.slot_key, item.name])].forEach(([category, label]) => {
         const quota = clientQuotas.find(item => item.category === category);
         const { limit, free } = vagasDaCategoria(category, today);
         const row = document.createElement('p');
@@ -277,7 +326,7 @@ function renderizarAnunciosCliente() {
 
         const photos = ad.image_urls?.length || Number(Boolean(ad.image_url));
         const detail = document.createElement('p');
-        const productCategory = CATEGORIAS_PRODUTO_CLIENTE[ad.product_category] || ad.product_category;
+        const productCategory = clientCommerceCategories.find(item => item.slug === ad.product_category)?.name || ad.product_category;
         detail.textContent = [clientCategoryName(ad.category), productCategory, `${photos} foto(s)`,
             ad.offer_ends_at && `Oferta até ${new Date(`${ad.offer_ends_at}T12:00:00`).toLocaleDateString('pt-BR')}`
         ].filter(Boolean).join(' • ');
@@ -332,13 +381,13 @@ function editarAnuncio(ad) {
     limparFormularioAnuncio();
     editingAdId = ad.id;
     document.getElementById('ad-form-title').textContent = 'Editar anúncio';
-    preencherCategoriasAnuncio(ad.category);
+    preencherCategoriasAnuncio(adSlot(ad));
     document.getElementById('ad-title').value = ad.title;
     document.getElementById('ad-description').value = ad.description || '';
     document.getElementById('ad-price').value = ad.price_amount ?? '';
     document.getElementById('ad-city').value = ad.city || '';
     document.getElementById('ad-neighborhood').value = ad.neighborhood || '';
-    document.getElementById('ad-product-category').value = ad.product_category || '';
+    atualizarCamposImovel(ad.product_category || '');
     document.getElementById('ad-original-price').value = ad.original_price ?? '';
     document.getElementById('ad-offer-ends').value = ad.offer_ends_at || '';
     document.getElementById('ad-property-type').value = ad.property_type || '';
@@ -400,7 +449,9 @@ adForm.addEventListener('submit', async event => {
     closeAdButtons.forEach(button => { button.disabled = true; });
     clientMessage(adMessage, 'Salvando anúncio...', 'info');
     try {
-        const category = document.getElementById('ad-category').value;
+        const slot = document.getElementById('ad-category').value;
+        const dedicated = clientCommerceCategories.find(item => item.slot_key === slot);
+        const category = dedicated ? 'comercios' : slot;
         const previous = clientAds.find(ad => ad.id === editingAdId);
         const priceInput = document.getElementById('ad-price').value;
         const priceAmount = priceInput === '' ? null : Number(priceInput);
@@ -429,6 +480,7 @@ adForm.addEventListener('submit', async event => {
             whatsapp: document.getElementById('ad-whatsapp').value.trim(),
             image_url: imageUrls[0] || '', image_urls: imageUrls, status: document.getElementById('ad-status').value
         };
+        if (clientCommerceCategories.some(item => item.slot_key)) payload.commerce_slot_key = dedicated?.slot_key || null;
         const query = editingAdId
             ? db.from('classified_ads').update(payload).eq('id', editingAdId).eq('client_id', clientAccount.id)
             : db.from('classified_ads').insert(payload);
@@ -469,11 +521,12 @@ async function retirarAnuncio(ad, button) {
         return;
     }
     await carregarPainelCliente();
-    const { free } = vagasDaCategoria(ad.category, clientDate.format(new Date()));
-    const quota = clientQuotas.find(item => item.category === ad.category);
+    const slot = adSlot(ad);
+    const { free } = vagasDaCategoria(slot, clientDate.format(new Date()));
+    const quota = clientQuotas.find(item => item.category === slot);
     const expiry = clientAccount.expires_at && !quota?.purchased
         ? ' até ' + clientAccount.expires_at.split('-').reverse().join('/') : '';
-    const availability = free ? ` Vagas disponíveis em ${clientCategoryName(ad.category)}${expiry}: ${free}.` : '';
+    const availability = free ? ` Vagas disponíveis em ${clientCategoryName(slot)}${expiry}: ${free}.` : '';
     clientMessage(feedback, 'Anúncio retirado do ar e salvo como rascunho.' + availability, 'success');
 }
 

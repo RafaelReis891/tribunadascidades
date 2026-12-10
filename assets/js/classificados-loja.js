@@ -15,6 +15,7 @@ let accountTerms;
 let accountKey;
 const cart = new Map();
 let products = [];
+let commerceCategories = [];
 let checkoutKey;
 let renewing;
 let userId;
@@ -92,7 +93,15 @@ function renderProducts() {
         { name: 'Imóveis', categories: ['imoveis'] },
         { name: 'Veículos', categories: ['carros-eletricos', 'motos-eletricas'] },
         { name: 'Comércios', categories: ['comercios'] },
+        ...commerceCategories.filter(item => item.managed)
+            .map(item => ({ name: item.name, categories: [item.slot_key] })),
     ];
+    const knownCategories = new Set(groups.flatMap(group => group.categories));
+    for (const product of products) {
+        if (knownCategories.has(product.category)) continue;
+        groups.push({ name: product.name, categories: [product.category] });
+        knownCategories.add(product.category);
+    }
     for (const { name, categories } of groups) {
         const plans = categories.flatMap(category => products.filter(product => product.category === category)
             .sort((a, b) => a.duration_days - b.duration_days || a.name.localeCompare(b.name, 'pt-BR')));
@@ -417,13 +426,17 @@ async function openShop() {
         document.querySelector('.shop-heading p').textContent = 'Escolha um período e pague por Pix.';
         await openRenewal();
     } else {
-        const { data, error } = await db.from('classified_shop_products').select('id,name,category,duration_days,unit_cents')
-            .eq('active', true).order('category').order('duration_days');
+        const [{ data, error }, categories] = await Promise.all([
+            db.from('classified_shop_products').select('id,name,category,duration_days,unit_cents')
+                .eq('active', true).order('category').order('duration_days'),
+            CommerceCatalog.get()
+        ]);
         if (error) {
             notice('A loja está indisponível neste momento.', 'error');
             return;
         }
         products = data;
+        commerceCategories = categories;
         restoreCart();
         renderProducts();
         renderCart();

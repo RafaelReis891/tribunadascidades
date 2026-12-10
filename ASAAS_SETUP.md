@@ -88,7 +88,18 @@ PAYMENT_REFUND_DENIED
 4. Confira QR Code, Pix copia e cola e ticket **Aguardando Pix**. As vagas ainda devem estar zeradas. Se a emissão falhar, abra o ticket. Use **Atualizar situação** e, quando disponível, **Continuar emissão do Pix** para retomar o mesmo pedido.
 5. No painel Sandbox, abra a cobrança criada e use a opção de confirmar pagamento. Ela simula o recebimento sem movimentar dinheiro. Aguarde o webhook e confira **Pago** no ticket. Depois volte a **Meus anúncios** e confirme as quatro vagas e o limite de publicação. [Confirmação de cobrança no Sandbox](https://docs.asaas.com/docs/como-adicionar-dinheiro-para-testes)
 6. No ticket pago, clique em **Renovar com Pix**. A loja mantém os planos e quantidades do pedido e mostra os preços atuais. Se a licença estiver vigente, o período comprado começa no vencimento atual do pacote. Se estiver vencida, começa na confirmação. Uma compra nova adiciona vagas simultâneas em vez de renovar as antigas.
-7. Para testar a renovação da conta, use um anunciante já liberado e clique em **Painel do anunciante → Renovar licença**. Escolha um período ativado, gere um Pix de teste e confirme-o no Sandbox. O ticket deve marcar o pagamento como **Pago**. A data da licença da conta é prorrogada somente após um pagamento em produção. Se houver estorno de uma renovação já aplicada, o ticket fica **Em revisão** para ajuste administrativo da data.
+7. Para testar a prorrogação automática, aplique [015_renovacao_sandbox_homologacao.sql](supabase/migrations/manual/015_renovacao_sandbox_homologacao.sql) no Supabase de homologação. No SQL Editor desse projeto, cadastre o anunciante de teste, substituindo o e-mail do exemplo:
+
+```sql
+insert into classified_testing.account_renewals (client_id)
+select id
+from public.classified_clients
+where email = 'anunciante-teste@example.com'
+  and status = 'active'
+on conflict (client_id) do nothing;
+```
+
+8. Use uma conta de teste já liberada, com pelo menos uma vaga concedida pelo admin, e abra **Painel do anunciante → Renovar licença**. Gere um novo Pix e confirme-o no Sandbox. Confira o ticket **Pago**, a nova validade no painel e se a vaga voltou a permitir publicação. Pedidos de teste já conciliados antes da habilitação não são reaplicados. Se houver estorno de uma renovação já aplicada, o ticket fica **Em revisão** para ajuste administrativo da data.
 7. Siga o [checklist de homologação](ASAAS_TESTING.md), incluindo estorno, vencimento e reenvio do mesmo evento.
 
 Se um pedido ficar reservado depois de uma falha incerta do Asaas, o sistema busca a cobrança pela referência do pedido antes de qualquer nova tentativa. Quando o Asaas ainda não confirma se criou a cobrança, a reserva fica bloqueada. Confira o ticket e os logs. Se for preciso recuperar manualmente, confirme na conta Asaas que a referência ainda não tem cobrança antes de liberar a reserva no projeto de testes. Nunca libere vagas manualmente com base apenas em um QR Code emitido.

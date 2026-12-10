@@ -370,11 +370,37 @@ main.portal-layout {
 .classified-description { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .classified-advertiser { display: flex; align-items: center; gap: 9px; border-top: 1px solid #e5e7eb; padding-top: 12px; font-weight: 700; }
 .classified-advertiser img { width: 38px; height: 38px; object-fit: contain; border-radius: 50%; background: #fff; border: 1px solid #e2e8f0; }
-.classifieds-controls { display: block; margin-bottom: 20px; padding: 16px; border-radius: 7px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
-.classifieds-controls[hidden] { display: none; }
+.classifieds-toolbar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+.classified-filters-dialog {
+    width: min(calc(100% - 1.5rem), 45rem);
+    max-height: calc(100dvh - 1.5rem);
+    margin: auto;
+    border: 1px solid #dbe4ed;
+    border-radius: .65rem;
+    background: #fff;
+    color: var(--cor-texto);
+    box-shadow: 0 18px 55px #0f172a4d;
+    overscroll-behavior: contain;
+}
+.classified-filters-dialog::backdrop { background: #0f172a88; }
+.classified-filters-heading, .classified-filters-actions {
+    position: sticky;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: .75rem clamp(.75rem, 3vw, 1.25rem);
+    background: #fff;
+}
+.classified-filters-heading { top: 0; justify-content: space-between; border-bottom: 1px solid #e2e8f0; }
+.classified-filters-heading button { min-width: 42px; min-height: 42px; padding: 0; font-size: 1.25rem; }
+.classified-filters-actions { bottom: 0; justify-content: flex-end; border-top: 1px solid #e2e8f0; }
+.classified-filters-fields { padding: 1rem clamp(.75rem, 3vw, 1.25rem); }
+.classifieds-controls fieldset { min-width: 0; border: 0; }
 .classified-advertiser-filter { display: flex; align-items: center; gap: 10px; max-width: 450px; }
-.classifieds-controls label { display: grid; gap: 5px; font-weight: 700; font-size: .9rem; }
-.classifieds-controls select, .classifieds-controls input { min-width: 150px; width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 5px; background: #fff; font: inherit; }
+.classifieds-controls label { display: grid; min-width: 0; gap: 5px; font-weight: 700; font-size: .9rem; }
+.classifieds-controls select, .classifieds-controls input { min-width: 0; width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 5px; background: #fff; font: inherit; }
 .real-estate-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .real-estate-filters[hidden] { display: none; }
 .classified-results-count { margin-left: auto; color: var(--cor-texto-claro); font-size: .9rem; white-space: nowrap; }
@@ -434,7 +460,8 @@ main.portal-layout {
 .admin-client-fields { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 14px; }
 .admin-client-card h4 { margin-bottom: -8px; }
 .admin-quota-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.commerce-filters { display: grid; grid-template-columns: 2fr repeat(5, minmax(120px, 1fr)); gap: 12px; margin-top: 14px; align-items: end; }
+.commerce-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; align-items: end; }
+.commerce-filters .commerce-search { grid-column: 1 / -1; }
 .commerce-filters[hidden], .commerce-category-chips[hidden], .commerce-product-details[hidden] { display: none; }
 .commerce-category-chips { display: flex; gap: 8px; margin: 0 0 18px; padding: 2px 1px 8px; overflow-x: auto; scrollbar-width: thin; }
 .commerce-category-chips button { flex: 0 0 auto; padding: 8px 13px; border: 1px solid #d1d5db; border-radius: 999px; background: #fff; color: #334155; font: inherit; cursor: pointer; }
@@ -455,7 +482,7 @@ main.portal-layout {
 .commerce-original-price { margin-top: 8px; color: #64748b; font-size: .82rem; text-decoration: line-through; }
 .commerce-product-details { display: grid; gap: 12px; padding: 14px; border: 1px solid #e2e8f0; border-radius: 6px; background: #f8fafc; }
 @media (max-width: 850px) { .classifieds-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 1000px) { .classifieds-grid.commerce-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .commerce-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .classifieds-grid.commerce-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
     .classifieds-layout, .classified-form-page { margin: 20px auto; padding: 0 12px; }
     .classifieds-grid, .classified-form-grid, .admin-client-fields, .admin-quota-fields { grid-template-columns: 1fr; }
@@ -463,13 +490,11 @@ main.portal-layout {
     .commerce-grid .classified-hero { height: 125px; }
     .commerce-grid .classified-card-body { padding: 10px; }
     .commerce-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-    .commerce-filters .commerce-search { grid-column: 1 / -1; }
     .classified-panel { padding: 18px; }
     .classified-dashboard-header, .client-ad-row { align-items: flex-start; flex-direction: column; }
     .client-ad-actions { width: 100%; justify-content: flex-start; }
     .classified-advertiser-filter { align-items: stretch; flex-direction: column; }
     .real-estate-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .classified-results-count { margin-left: 0; }
     .client-branding { grid-template-columns: 1fr; }
     .client-branding > label, .client-branding .classified-message, .client-logo-preview { grid-column: 1; grid-row: auto; }
 }

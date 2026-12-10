@@ -3,7 +3,9 @@
     if (!fields) return;
     fields.outerHTML = `
                 <fieldset id="client-ad-fields">
-                    <label>Categoria<select id="ad-category" required></select></label>
+                    <label>Categoria<select id="ad-category" aria-describedby="ad-category-hint" required></select>
+                        <small id="ad-category-hint" hidden></small>
+                    </label>
                     <label>Título<input id="ad-title" type="text" maxlength="160" required autofocus></label>
                     <label>Descrição<textarea id="ad-description" rows="5" maxlength="5000"></textarea></label>
                     <div class="classified-form-grid">
@@ -12,7 +14,7 @@
                     </div>
                     <label>Bairro<input id="ad-neighborhood" type="text" maxlength="100" placeholder="Ex.: Centro"></label>
                     <div id="commerce-product-details" class="commerce-product-details" hidden>
-                        <label>Categoria do produto<select id="ad-product-category" required><option value="">Selecione</option></select></label>
+                        <label id="ad-product-category-field">Categoria do produto<select id="ad-product-category" required><option value="">Selecione</option></select></label>
                         <div class="classified-form-grid">
                             <label>Preço normal (R$)<input id="ad-original-price" type="number" min="0" step="0.01" placeholder="Opcional"></label>
                             <label>Oferta válida até<input id="ad-offer-ends" type="date"><small>Deixe em branco para um produto sem prazo de oferta.</small></label>

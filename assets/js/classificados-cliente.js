@@ -18,6 +18,8 @@ const closeAdButtons = [document.getElementById('close-ad-dialog'), document.get
 const clientDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' });
 const clientAdStates = { active: 'Ativo', expired: 'Vencido', draft: 'Rascunho', inactive: 'Indisponível' };
 const adMessage = document.getElementById('ad-form-message');
+const adCategory = document.getElementById('ad-category');
+const adCategoryHint = document.getElementById('ad-category-hint');
 let clientUser;
 let clientAccount;
 let clientQuotas = [];
@@ -27,6 +29,7 @@ let publiclyVisibleAds = new Set();
 let clientAds = [];
 let editingAdId = null;
 let editingImageUrls = [];
+let publicationOptions = new Map();
 
 const clientPanelNav = document.querySelector('.client-panel-nav');
 const clientSections = [...clientPanelNav.querySelectorAll('a')].map(link => ({
@@ -92,36 +95,29 @@ document.getElementById('client-invite-form').addEventListener('submit', async e
 });
 identityForm.addEventListener('submit', salvarIdentidadeCliente);
 document.getElementById('ad-images').addEventListener('change', renderizarPreviewFotos);
-document.getElementById('ad-category').addEventListener('change', () => atualizarCamposImovel());
+adCategory.addEventListener('change', atualizarCamposImovel);
+document.getElementById('ad-product-category-field').hidden = true;
+document.getElementById('ad-product-category').disabled = true;
+adCategoryHint.hidden = false;
 
-function atualizarCamposImovel(currentProduct) {
-    const slot = document.getElementById('ad-category').value;
-    const dedicated = clientCommerceCategories.find(item => item.slot_key === slot);
-    const category = dedicated ? 'comercios' : slot;
+function atualizarCamposImovel() {
+    const selected = publicationOptions.get(adCategory.value);
+    const category = selected?.category;
     document.getElementById('property-details').hidden = category !== 'imoveis';
-    const commerceFields = document.getElementById('commerce-product-details');
-    commerceFields.hidden = category !== 'comercios';
-    const productSelect = document.getElementById('ad-product-category');
-    const selected = currentProduct ?? productSelect.value;
-    productSelect.replaceChildren(new Option('Selecione', ''));
-    if (dedicated) {
-        productSelect.add(new Option(dedicated.name, dedicated.slug));
-        productSelect.value = dedicated.slug;
-    } else if (category === 'comercios') {
-        const current = clientAds.find(ad => ad.id === editingAdId)?.product_category;
-        for (const product of clientCommerceCategories) {
-            if ((product.is_legacy && product.is_active) || product.slug === current) {
-                productSelect.add(new Option(product.name, product.slug));
-            }
-        }
-        if (current && ![...productSelect.options].some(option => option.value === current)) {
-            productSelect.add(new Option(current, current));
-        }
-        productSelect.value = [...productSelect.options].some(option => option.value === selected) ? selected : '';
+    document.getElementById('commerce-product-details').hidden = category !== 'comercios';
+    document.getElementById('ad-price-label').firstChild.textContent = category === 'comercios' ? 'Preço anunciado (R$)' : 'Preço (R$)';
+    if (!selected) {
+        adCategoryHint.textContent = 'Escolha o filtro da vitrine em que o anúncio vai aparecer. As opções sem vaga ficam indisponíveis.';
+        return;
     }
-    productSelect.disabled = Boolean(dedicated);
-    productSelect.required = category === 'comercios';
-    document.getElementById('ad-price-label').firstChild.textContent = category === 'comercios' ? 'Preço promocional (R$)' : 'Preço (R$)';
+    const slotName = clientCategoryName(selected.slot);
+    if (selected.usesOwnSlot) {
+        adCategoryHint.textContent = 'Este anúncio já usa uma vaga em ' + slotName + '.';
+    } else if (selected.free > 0) {
+        adCategoryHint.textContent = 'A publicação usa uma vaga em ' + slotName + '.';
+    } else {
+        adCategoryHint.textContent = 'Sem vaga livre em ' + slotName + '. Você pode salvar como rascunho.';
+    }
 }
 
 async function enviarImagem(file, prefixo) {
@@ -409,12 +405,49 @@ function renderizarAnunciosCliente() {
 }
 
 function preencherCategoriasAnuncio(current) {
-    const select = document.getElementById('ad-category');
-    select.replaceChildren(new Option('Selecione', ''));
-    const categories = clientQuotas.filter(item => item.slots > 0).map(item => item.category);
-    if (current && !categories.includes(current)) categories.push(current);
-    for (const category of categories) select.add(new Option(clientCategoryName(category), category));
-    if (current) select.value = current;
+    const today = clientDate.format(new Date());
+    const slots = new Map(clientQuotas.map(item => [item.category, vagasDaCategoria(item.category, today)]));
+    const capacity = slot => slots.get(slot) || { limit: 0, free: 0 };
+    const currentSlot = current ? adSlot(current) : null;
+    const currentProduct = current?.category === 'comercios' ? current.product_category || '' : null;
+    const selectedKey = currentProduct === null ? current?.category : 'produto:' + currentProduct;
+    publicationOptions = new Map();
+    adCategory.replaceChildren(new Option('Selecione', ''));
+
+    function addOption(group, key, name, category, product, slot) {
+        const { limit, free } = capacity(slot);
+        const usesOwnSlot = selectedKey === key && current?.status === 'published' && currentSlot === slot;
+        publicationOptions.set(key, { category, product, slot, free, usesOwnSlot });
+        const option = new Option(limit || usesOwnSlot ? name : name + ' — sem vaga', key);
+        option.disabled = !limit && selectedKey !== key;
+        group.append(option);
+    }
+
+    const general = document.createElement('optgroup');
+    general.label = 'Imóveis e veículos';
+    for (const [category, label] of Object.entries(CATEGORIAS_CLIENTE)) {
+        if (category !== 'comercios') addOption(general, category, label, category, '', category);
+    }
+    adCategory.append(general);
+
+    const commerce = document.createElement('optgroup');
+    commerce.label = 'Produtos e serviços';
+    for (const product of clientCommerceCategories) {
+        const isCurrent = product.slug === currentProduct;
+        const dedicated = product.managed ? product.slot_key : null;
+        if (!product.is_active && !isCurrent && !capacity(dedicated).limit) continue;
+        const allowed = [dedicated, product.is_legacy ? 'comercios' : null].filter(Boolean);
+        if (!allowed.length) continue;
+        const keepSlot = isCurrent && (current.status === 'published' || capacity(currentSlot).free > 0);
+        const slot = keepSlot ? currentSlot : allowed.find(key => capacity(key).free > 0)
+            || allowed.find(key => capacity(key).limit > 0) || allowed[0];
+        addOption(commerce, 'produto:' + product.slug, product.name, 'comercios', product.slug, slot);
+    }
+    if (currentProduct !== null && !publicationOptions.has(selectedKey)) {
+        addOption(commerce, selectedKey, currentProduct || 'Comércios gerais', 'comercios', currentProduct, currentSlot);
+    }
+    if (commerce.children.length) adCategory.append(commerce);
+    adCategory.value = selectedKey || '';
     atualizarCamposImovel();
 }
 
@@ -425,13 +458,12 @@ function editarAnuncio(ad) {
     limparFormularioAnuncio();
     editingAdId = ad.id;
     document.getElementById('ad-form-title').textContent = 'Editar anúncio';
-    preencherCategoriasAnuncio(adSlot(ad));
+    preencherCategoriasAnuncio(ad);
     document.getElementById('ad-title').value = ad.title;
     document.getElementById('ad-description').value = ad.description || '';
     document.getElementById('ad-price').value = ad.price_amount ?? '';
     document.getElementById('ad-city').value = ad.city || '';
     document.getElementById('ad-neighborhood').value = ad.neighborhood || '';
-    atualizarCamposImovel(ad.product_category || '');
     document.getElementById('ad-original-price').value = ad.original_price ?? '';
     document.getElementById('ad-offer-ends').value = ad.offer_ends_at || '';
     document.getElementById('ad-property-type').value = ad.property_type || '';
@@ -494,9 +526,13 @@ adForm.addEventListener('submit', async event => {
     closeAdButtons.forEach(button => { button.disabled = true; });
     clientMessage(adMessage, 'Salvando anúncio...', 'info');
     try {
-        const slot = document.getElementById('ad-category').value;
-        const dedicated = clientCommerceCategories.find(item => item.slot_key === slot);
-        const category = dedicated ? 'comercios' : slot;
+        const selection = publicationOptions.get(adCategory.value);
+        if (!selection) throw new Error('Selecione a categoria em que o anúncio vai aparecer.');
+        const { category, product, slot, free, usesOwnSlot } = selection;
+        const status = document.getElementById('ad-status').value;
+        if (status === 'published' && !free && !usesOwnSlot) {
+            throw new Error('Não há vaga livre para esta categoria. Salve como rascunho ou libere uma vaga antes de publicar.');
+        }
         const previous = clientAds.find(ad => ad.id === editingAdId);
         const priceInput = document.getElementById('ad-price').value;
         const priceAmount = priceInput === '' ? null : Number(priceInput);
@@ -514,7 +550,7 @@ adForm.addEventListener('submit', async event => {
             title: document.getElementById('ad-title').value.trim(),
             description: document.getElementById('ad-description').value.trim(),
             price: priceDisplay, price_amount: priceAmount,
-            product_category: category === 'comercios' ? document.getElementById('ad-product-category').value : '',
+            product_category: product,
             original_price: category === 'comercios' && document.getElementById('ad-original-price').value !== '' ? Number(document.getElementById('ad-original-price').value) : null,
             offer_ends_at: category === 'comercios' ? (document.getElementById('ad-offer-ends').value || null) : null,
             location: [neighborhood, city].filter(Boolean).join(' • ') || previous?.location || '',
@@ -523,9 +559,9 @@ adForm.addEventListener('submit', async event => {
             bedrooms: category === 'imoveis' && document.getElementById('ad-bedrooms').value !== '' ? Number(document.getElementById('ad-bedrooms').value) : null,
             parking_spaces: category === 'imoveis' && document.getElementById('ad-parking').value !== '' ? Number(document.getElementById('ad-parking').value) : null,
             whatsapp: document.getElementById('ad-whatsapp').value.trim(),
-            image_url: imageUrls[0] || '', image_urls: imageUrls, status: document.getElementById('ad-status').value
+            image_url: imageUrls[0] || '', image_urls: imageUrls, status
         };
-        if (clientCommerceCategories.some(item => item.slot_key)) payload.commerce_slot_key = dedicated?.slot_key || null;
+        if (clientCommerceCategories.some(item => item.slot_key)) payload.commerce_slot_key = slot === category ? null : slot;
         const query = editingAdId
             ? db.from('classified_ads').update(payload).eq('id', editingAdId).eq('client_id', clientAccount.id)
             : db.from('classified_ads').insert(payload);

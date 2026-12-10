@@ -103,7 +103,10 @@ async function carregarClassificados() {
     const nome = productSlug ? CATEGORIAS_COMERCIO.get(productSlug) : CATEGORIAS_CLASSIFICADOS[slug];
     const titulo = document.getElementById('classifieds-title');
     const container = document.getElementById('classifieds-container');
-    const filterControl = document.querySelector('.classifieds-controls');
+    const toolbar = document.querySelector('.classifieds-toolbar');
+    const filterButton = document.getElementById('open-classified-filters');
+    const filterDialog = document.getElementById('classified-filters-dialog');
+    const filterForm = document.getElementById('classified-filters-form');
     const advertiserFilter = document.getElementById('advertiser-filter');
     const propertyFilters = document.getElementById('real-estate-filters');
     const commerceFilters = document.getElementById('commerce-filters');
@@ -116,19 +119,19 @@ async function carregarClassificados() {
     }
     titulo.textContent = nome;
     document.title = `${nome} | Classificados - Tribuna das Cidades`;
-    propertyFilters.hidden = slug !== 'imoveis';
-    commerceFilters.hidden = slug !== 'comercios';
+    propertyFilters.hidden = propertyFilters.disabled = slug !== 'imoveis';
+    commerceFilters.hidden = commerceFilters.disabled = slug !== 'comercios';
     commerceChips.hidden = slug !== 'comercios';
+    function productUrl(value) {
+        const url = new URL(location.href);
+        url.searchParams.delete('anuncio');
+        if (value === 'all') url.searchParams.delete('produto');
+        else url.searchParams.set('produto', value);
+        return url;
+    }
     if (slug === 'comercios') {
         const options = [{slug: 'all', name: 'Comércios gerais'}, ...products.filter(product => product.is_active || product.slug === productSlug)];
         const activeProduct = productSlug || 'all';
-        function showProduct(value) {
-            const url = new URL(location.href);
-            url.searchParams.delete('anuncio');
-            if (value === 'all') url.searchParams.delete('produto');
-            else url.searchParams.set('produto', value);
-            if (url.href !== location.href) location.assign(url.href);
-        }
         commerceCategoryFilter.replaceChildren(new Option('Comércios gerais', 'all'));
         commerceChips.replaceChildren();
         for (const option of options) {
@@ -137,12 +140,13 @@ async function carregarClassificados() {
             chip.type = 'button';
             chip.classList.toggle('active', option.slug === activeProduct);
             chip.setAttribute('aria-pressed', String(option.slug === activeProduct));
-            chip.addEventListener('click', () => showProduct(option.slug));
+            chip.addEventListener('click', () => {
+                const url = productUrl(option.slug);
+                if (url.href !== location.href) location.assign(url.href);
+            });
             commerceChips.append(chip);
         }
         commerceCategoryFilter.value = activeProduct;
-        commerceCategoryFilter.addEventListener('change', () => showProduct(commerceCategoryFilter.value));
-        filterControl.hidden = false;
     }
     document.getElementById('classifieds-container').classList.toggle('commerce-grid', slug === 'comercios');
     const vehicleSlugs = ['carros-eletricos', 'motos-eletricas'];
@@ -168,8 +172,7 @@ async function carregarClassificados() {
         .filter(ad => ad.category !== 'comercios' || !ad.offer_ends_at || ad.offer_ends_at >= today)
         .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     container.replaceChildren();
-    if (error) { console.error(error); container.textContent = 'Não foi possível carregar os anúncios.'; filterControl.hidden = true; return; }
-    if (!data?.length) { container.textContent = adId ? 'Este anúncio não está disponível.' : 'Ainda não há anúncios publicados nesta categoria.'; filterControl.hidden = slug !== 'comercios'; return; }
+    if (error) { console.error(error); container.textContent = 'Não foi possível carregar os anúncios.'; return; }
     const cards = data.map(ad => ({ ad, element: montarAnuncio(ad), price: obterPrecoNumerico(ad) }));
     const advertisers = new Map();
     data.forEach(item => advertisers.set(item.client_id, item.advertiser_name || 'Anunciante'));
@@ -178,7 +181,8 @@ async function carregarClassificados() {
     [...advertisers.entries()].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')).forEach(([id, name]) => {
         const option = document.createElement('option'); option.value = id; option.textContent = name; advertiserFilter.appendChild(option);
     });
-    filterControl.hidden = advertisers.size < 2 && slug !== 'imoveis' && slug !== 'comercios';
+    toolbar.hidden = false;
+    filterButton.hidden = advertisers.size < 2 && slug !== 'imoveis' && slug !== 'comercios';
     preencherFiltro(document.getElementById('city-filter'), data.map(ad => ad.city), 'Todas');
     preencherFiltro(document.getElementById('property-type-filter'), data.map(ad => ad.property_type), 'Todos');
     const commerceCityFilter = document.getElementById('commerce-city-filter');
@@ -205,10 +209,6 @@ async function carregarClassificados() {
     }
     refreshNeighborhoods();
 
-    const filters = [advertiserFilter, cityFilter, neighborhoodFilter,
-        document.getElementById('property-type-filter'), document.getElementById('bedrooms-filter'),
-        document.getElementById('parking-filter'), document.getElementById('sort-filter'),
-        document.getElementById('price-min-filter'), document.getElementById('price-max-filter')];
     function applyFilters() {
         const min = document.getElementById('price-min-filter').value === '' ? null : Number(document.getElementById('price-min-filter').value);
         const max = document.getElementById('price-max-filter').value === '' ? null : Number(document.getElementById('price-max-filter').value);
@@ -245,17 +245,61 @@ async function carregarClassificados() {
             : sort === 'price-desc' ? ((b.price ?? -1) - (a.price ?? -1))
             : new Date(b.ad.created_at) - new Date(a.ad.created_at));
         container.replaceChildren();
-        if (!filtered.length) { container.textContent = 'Nenhum anúncio corresponde aos filtros selecionados.'; }
+        if (!cards.length) {
+            container.textContent = adId ? 'Este anúncio não está disponível.' : 'Ainda não há anúncios publicados nesta categoria.';
+        } else if (!filtered.length) {
+            container.textContent = 'Nenhum anúncio corresponde aos filtros selecionados.';
+        }
         else filtered.forEach(item => container.appendChild(item.element));
-        document.getElementById('classified-results-count').textContent = `${filtered.length} anúncio(s)`;
+        document.getElementById('classified-results-count').textContent = filtered.length === 1 ? '1 anúncio' : `${filtered.length} anúncios`;
     }
-    cityFilter.addEventListener('change', () => { refreshNeighborhoods(); applyFilters(); });
-    filters.forEach(filter => filter.addEventListener('input', applyFilters));
-    filters.forEach(filter => filter.addEventListener('change', applyFilters));
-    commerceCityFilter.addEventListener('change', () => { refreshCommerceNeighborhoods(); applyFilters(); });
-    [commerceCityFilter, commerceNeighborhoodFilter, document.getElementById('commerce-search'),
-        document.getElementById('commerce-price-min'), document.getElementById('commerce-price-max'), document.getElementById('commerce-sort')]
-        .forEach(filter => { filter.addEventListener('input', applyFilters); filter.addEventListener('change', applyFilters); });
+
+    const fields = [...filterForm.elements].filter(field => field.name && !field.matches(':disabled'));
+    const defaults = new Map(new FormData(filterForm));
+    const neighborhood = fields.find(field => field.name === 'bairro');
+    function setField(field, values) {
+        field.value = values.get(field.name) ?? defaults.get(field.name);
+        if (!field.value && defaults.get(field.name)) field.value = defaults.get(field.name);
+    }
+    function restoreFilters(values) {
+        for (const field of fields) {
+            if (field !== neighborhood) setField(field, values);
+        }
+        refreshNeighborhoods();
+        refreshCommerceNeighborhoods();
+        if (neighborhood) setField(neighborhood, values);
+    }
+
+    cityFilter.addEventListener('change', refreshNeighborhoods);
+    commerceCityFilter.addEventListener('change', refreshCommerceNeighborhoods);
+    const initialFilters = new URLSearchParams(params);
+    if (slug === 'comercios') initialFilters.set('produto', productSlug || 'all');
+    restoreFilters(initialFilters);
+    let applied = new Map(new FormData(filterForm));
+    filterButton.addEventListener('click', () => {
+        restoreFilters(applied);
+        filterDialog.showModal();
+    });
+    document.getElementById('close-classified-filters').addEventListener('click', () => filterDialog.close());
+    document.getElementById('clear-classified-filters').addEventListener('click', () => restoreFilters(defaults));
+    filterForm.addEventListener('submit', event => {
+        event.preventDefault();
+        applied = new Map(new FormData(filterForm));
+        const changesCategory = slug === 'comercios' && applied.get('produto') !== (productSlug || 'all');
+        const url = changesCategory ? productUrl(applied.get('produto')) : new URL(location.href);
+        for (const [name, value] of applied) {
+            if (name === 'produto') continue;
+            if (!value || value === defaults.get(name)) url.searchParams.delete(name);
+            else url.searchParams.set(name, value);
+        }
+        if (changesCategory) {
+            location.assign(url.href);
+            return;
+        }
+        history.replaceState(history.state, '', url.href);
+        applyFilters();
+        filterDialog.close();
+    });
     applyFilters();
 }
 

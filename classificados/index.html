@@ -67,33 +67,48 @@
             <a href="index.html?categoria=carros-eletricos">Carros elétricos</a>
             <a href="index.html?categoria=motos-eletricas">Motos elétricas</a>
         </nav>
-        <div class="classifieds-controls">
-            <div class="classified-advertiser-filter">
-                <label for="advertiser-filter">Anunciante</label>
-                <select id="advertiser-filter"><option value="all">Todos os anunciantes</option></select>
-            </div>
-            <div id="real-estate-filters" class="real-estate-filters" hidden>
-                <label>Cidade<select id="city-filter"><option value="all">Todas</option></select></label>
-                <label>Bairro<select id="neighborhood-filter"><option value="all">Todos</option></select></label>
-                <label>Tipo de imóvel<select id="property-type-filter"><option value="all">Todos</option></select></label>
-                <label>Preço mínimo (R$)<input id="price-min-filter" type="number" min="0" step="0.01"></label>
-                <label>Preço máximo (R$)<input id="price-max-filter" type="number" min="0" step="0.01"></label>
-                <label>Quartos<select id="bedrooms-filter"><option value="all">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
-                <label>Vagas de garagem<select id="parking-filter"><option value="all">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></label>
-                <label>Ordenar por<select id="sort-filter"><option value="newest">Mais recentes</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option></select></label>
-            </div>
-            <div id="commerce-filters" class="commerce-filters" hidden>
-                <label class="commerce-search">Buscar produto<input id="commerce-search" type="search" placeholder="Ex.: café, almoço, promoção"></label>
-                <label>Categoria<select id="commerce-category-filter"><option value="all">Todas as categorias</option></select></label>
-                <label>Cidade<select id="commerce-city-filter"><option value="all">Todas as cidades</option></select></label>
-                <label>Bairro<select id="commerce-neighborhood-filter"><option value="all">Todos os bairros</option></select></label>
-                <label>Preço mínimo<input id="commerce-price-min" type="number" min="0" step="0.01" placeholder="R$"></label>
-                <label>Preço máximo<input id="commerce-price-max" type="number" min="0" step="0.01" placeholder="R$"></label>
-                <label>Ordenar<select id="commerce-sort"><option value="newest">Mais recentes</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option><option value="offer">Ofertas primeiro</option></select></label>
-            </div>
+        <nav id="commerce-category-chips" class="commerce-category-chips" aria-label="Categorias de comércio" hidden></nav>
+        <div class="classifieds-toolbar" hidden>
+            <button id="open-classified-filters" type="button" class="btn btn-secondary" aria-haspopup="dialog" aria-controls="classified-filters-dialog">Filtros</button>
             <p id="classified-results-count" class="classified-results-count" aria-live="polite"></p>
         </div>
-        <nav id="commerce-category-chips" class="commerce-category-chips" aria-label="Categorias de comércio" hidden></nav>
+        <dialog id="classified-filters-dialog" class="classified-filters-dialog" aria-labelledby="classified-filters-title">
+            <form id="classified-filters-form" class="classifieds-controls">
+                <div class="classified-filters-heading">
+                    <h3 id="classified-filters-title">Filtros</h3>
+                    <button id="close-classified-filters" type="button" class="btn btn-secondary" aria-label="Fechar filtros">×</button>
+                </div>
+                <div class="classified-filters-fields">
+                    <div class="classified-advertiser-filter">
+                        <label for="advertiser-filter">Anunciante</label>
+                        <select id="advertiser-filter" name="anunciante"><option value="all">Todos os anunciantes</option></select>
+                    </div>
+                    <fieldset id="real-estate-filters" class="real-estate-filters" hidden disabled aria-label="Filtros de imóveis">
+                        <label>Cidade<select id="city-filter" name="cidade"><option value="all">Todas</option></select></label>
+                        <label>Bairro<select id="neighborhood-filter" name="bairro"><option value="all">Todos</option></select></label>
+                        <label>Tipo de imóvel<select id="property-type-filter" name="tipo"><option value="all">Todos</option></select></label>
+                        <label>Preço mínimo (R$)<input id="price-min-filter" name="preco_min" type="number" min="0" step="0.01"></label>
+                        <label>Preço máximo (R$)<input id="price-max-filter" name="preco_max" type="number" min="0" step="0.01"></label>
+                        <label>Quartos<select id="bedrooms-filter" name="quartos"><option value="all">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
+                        <label>Vagas de garagem<select id="parking-filter" name="garagem"><option value="all">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></label>
+                        <label>Ordenar por<select id="sort-filter" name="ordem"><option value="newest">Mais recentes</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option></select></label>
+                    </fieldset>
+                    <fieldset id="commerce-filters" class="commerce-filters" hidden disabled aria-label="Filtros de comércio">
+                        <label class="commerce-search">Buscar produto<input id="commerce-search" name="busca" type="search" placeholder="Ex.: café, almoço, promoção"></label>
+                        <label>Categoria<select id="commerce-category-filter" name="produto"><option value="all">Todas as categorias</option></select></label>
+                        <label>Cidade<select id="commerce-city-filter" name="cidade"><option value="all">Todas as cidades</option></select></label>
+                        <label>Bairro<select id="commerce-neighborhood-filter" name="bairro"><option value="all">Todos os bairros</option></select></label>
+                        <label>Preço mínimo<input id="commerce-price-min" name="preco_min" type="number" min="0" step="0.01" placeholder="R$"></label>
+                        <label>Preço máximo<input id="commerce-price-max" name="preco_max" type="number" min="0" step="0.01" placeholder="R$"></label>
+                        <label>Ordenar<select id="commerce-sort" name="ordem"><option value="newest">Mais recentes</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option><option value="offer">Ofertas primeiro</option></select></label>
+                    </fieldset>
+                </div>
+                <div class="classified-filters-actions">
+                    <button id="clear-classified-filters" type="button" class="btn btn-secondary">Limpar</button>
+                    <button type="submit" class="btn btn-primary">Aplicar filtros</button>
+                </div>
+            </form>
+        </dialog>
         <div id="classifieds-container" class="classifieds-grid"><p>Carregando anúncios...</p></div>
     </main>
     <footer><div class="container">

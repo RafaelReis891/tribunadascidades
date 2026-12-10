@@ -5,23 +5,24 @@ async function iniciarNavegacaoPortal() {
     if (!cities || !sections) return;
 
     const params = new URL(location.href).searchParams;
-    const citySlugs = [...cities.querySelectorAll('a')].map(link => new URL(link.href).searchParams.get('cidade'));
-    const categories = await Portal.getCategories();
     const current = params.get('cidade') ||
         (location.pathname.endsWith('/categoria.html') ? params.get('categoria') : null);
-    const [knownCities, selected] = await Promise.all([
-        Promise.all(citySlugs.map(slug => categories.find(item => item.slug === slug) || Portal.getCategory(slug))),
+    const [{ data: menu, error }, selected] = await Promise.all([
+        db.rpc('portal_public_menu'),
         current ? Portal.getCategory(current) : null
     ]);
-    const cityRoutes = new Set(knownCities.filter(Boolean).map(item => item.slug));
+    if (error) {
+        console.warn('Menu público:', error.message);
+        return;
+    }
     const lists = {
         cities: document.createDocumentFragment(),
         sections: document.createDocumentFragment(),
         classifieds: document.createDocumentFragment()
     };
-    for (const item of categories.filter(category => category.is_active)) {
+    for (const item of menu) {
         const link = Portal.element('a', item.name);
-        const group = item.menu_group ?? (cityRoutes.has(item.slug) ? 'cities' : 'sections');
+        const group = item.menu_group;
         if (group === 'classifieds') {
             const destination = new URL('classificados/index.html', PORTAL_BASE_URL);
             destination.searchParams.set('categoria', item.classified_section || 'comercios');
@@ -160,5 +161,4 @@ function configurarAnalytics({ analytics_enabled, analytics_id }) {
 }
 
 iniciarNavegacaoPortal();
-marcarClassificadoAtual();
 iniciarAparenciaPortal();

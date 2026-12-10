@@ -19,17 +19,17 @@
             </nav>
         </div>
     </header>
-    <main class="news-admin-main portal-admin" hidden>
+    <main class="news-admin-main portal-admin portal-config" hidden>
         <div class="portal-config-heading">
             <h1>Configurações do portal</h1>
-            <nav class="portal-config-nav" aria-label="Seções de configurações">
-                <a href="#portal-plans-card">Planos da loja</a>
-                <a href="#portal-renewals-card">Renovação de licença</a>
-                <a href="#portal-categories-card">Categorias</a>
-                <a href="#portal-videos-card">Vídeos</a>
-                <a href="#portal-settings-card">Integrações</a>
-            </nav>
         </div>
+        <nav class="portal-config-nav" aria-label="Seções de configurações">
+            <a href="#portal-categories-card">Categorias de matérias</a>
+            <a href="#portal-videos-card">Vídeos do YouTube</a>
+            <a href="#portal-settings-card">Integrações</a>
+            <a href="#portal-plans-card">Planos da loja</a>
+            <a href="#portal-renewals-card">Renovação de licença</a>
+        </nav>
         <section class="admin-surface portal-config-card" id="portal-plans-card" aria-labelledby="portal-plans-title">
             <div class="portal-config-card-heading">
                 <h2 id="portal-plans-title">Planos da loja</h2>
@@ -57,7 +57,8 @@
                 </div>
                 <p role="status"></p>
             </form>
-            <ul id="plan-records" class="portal-records" aria-label="Planos cadastrados"></ul>
+            <h3 class="portal-config-list-heading">Planos cadastrados</h3>
+            <ul id="plan-records" class="portal-records"></ul>
         </section>
         <section class="admin-surface portal-config-card" id="portal-renewals-card" aria-labelledby="portal-renewals-title">
             <div class="portal-config-card-heading">
@@ -70,12 +71,20 @@
         <section class="admin-surface portal-config-card" id="portal-categories-card" aria-labelledby="portal-categories-title">
             <div class="portal-config-card-heading">
                 <h2 id="portal-categories-title">Categorias de matérias</h2>
-                <p>Gerencie o nome, o endereço e a ordem no menu do portal.</p>
+                <p>Escolha em qual menu a categoria aparece e defina a ordem dos links.</p>
             </div>
             <form id="portal-categories">
                 <div class="portal-fields">
                     <label class="admin-field">Nome <input name="name" maxlength="100" required></label>
                     <label class="admin-field">Slug <input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="120" required></label>
+                    <label class="admin-field">Menu
+                        <select name="menu_group" required>
+                            <option value="">Selecione um menu</option>
+                            <option value="cities">Cidades</option>
+                            <option value="sections">Editorias</option>
+                            <option value="classifieds">Classificados</option>
+                        </select>
+                    </label>
                     <label class="admin-field">Ordem <input type="number" name="sort_order" value="0" required></label>
                 </div>
                 <label class="portal-config-check"><input type="checkbox" name="is_active" checked> Ativa</label>
@@ -85,6 +94,7 @@
                 </div>
                 <p role="status"></p>
             </form>
+            <h3 class="portal-config-list-heading">Categorias cadastradas</h3>
             <ul id="category-records" class="portal-records"></ul>
         </section>
         <section class="admin-surface portal-config-card" id="portal-videos-card" aria-labelledby="portal-videos-title">
@@ -109,6 +119,7 @@
                 </div>
                 <p role="status"></p>
             </form>
+            <h3 class="portal-config-list-heading">Vídeos cadastrados</h3>
             <ul id="video-records" class="portal-records"></ul>
         </section>
         <section class="admin-surface portal-config-card" id="portal-settings-card" aria-labelledby="portal-settings-title">

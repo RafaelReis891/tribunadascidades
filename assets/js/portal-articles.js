@@ -34,7 +34,34 @@ function extrairTrechoNoticia(noticia) {
     return first.slice(0, end > 0 ? end : limit).trimEnd() + '…';
 }
 
-function criarCardNoticia(noticia, categories) {
+function montarCapaNoticia(cover, content, badge, title, meta) {
+    const image = content.querySelector('[data-article-cover] img[src]') || content.querySelector('img[src]');
+    const src = image?.getAttribute('src')?.trim();
+    if (!src) return false;
+
+    const photo = Portal.element('img', '', 'home-news-cover-image');
+    photo.alt = image.alt === title.textContent ? '' : image.alt;
+    photo.fetchPriority = 'high';
+    photo.src = src;
+
+    const heading = Portal.element('h2');
+    heading.id = 'home-news-cover-title';
+    heading.append(...title.childNodes);
+    const caption = Portal.element('div', '', 'home-news-cover-caption');
+    caption.append(badge, heading, meta);
+    cover.replaceChildren(photo, caption);
+    cover.hidden = false;
+
+    const wrapper = image.parentElement;
+    if (wrapper.matches('p') && wrapper.childElementCount === 1 && !wrapper.textContent.trim()) {
+        wrapper.remove();
+    } else if (!image.closest('figure, picture, a')) {
+        image.remove();
+    }
+    return true;
+}
+
+function criarCardNoticia(noticia, categories, cover = null) {
     const card = Portal.element('article', '', 'news-card');
     const category = categories.find(item => item.id && item.id === noticia.category_id)?.name || noticia.category;
     const badge = Portal.element('span', category || 'Notícia', 'categoria');
@@ -44,11 +71,24 @@ function criarCardNoticia(noticia, categories) {
     titulo.append(link);
     const date = new Date(noticia.published_at).toLocaleDateString('pt-BR');
     const meta = Portal.element('div', '📅 ' + date + ' | ✍️ Tribuna das Cidades', 'meta');
+    card.append(badge, titulo, meta);
+    if (cover) {
+        const { content, subtitle } = Portal.articleContent(noticia);
+        if (montarCapaNoticia(cover, content, badge, titulo, meta)) {
+            titulo.remove();
+            card.setAttribute('aria-labelledby', 'home-news-cover-title');
+            if (subtitle) card.append(subtitle);
+        } else if (subtitle) {
+            card.insertBefore(subtitle, meta);
+        }
+        card.append(content);
+        return card;
+    }
+
     const acao = Portal.element('p', '', 'news-teaser');
     const linkCompleto = Portal.element('a', 'Leia a notícia completa →', 'news-read-more');
     linkCompleto.href = link.href;
     acao.append(linkCompleto);
-    card.append(badge, titulo, meta);
     const excerpt = extrairTrechoNoticia(noticia);
     if (excerpt) card.append(Portal.element('p', excerpt, 'news-excerpt'));
     card.append(acao);
@@ -79,7 +119,7 @@ async function carregarDestaqueCidade(city) {
     target.replaceChildren(item);
 }
 
-function carregarListaNoticias(container, categories, category) {
+function carregarListaNoticias(container, categories, category, { cover = null } = {}) {
     const pageSize = 10;
     let offset = 0;
     let busy = false;
@@ -104,7 +144,8 @@ function carregarListaNoticias(container, categories, category) {
             const middle = document.getElementById('middle-banner');
             data.forEach(item => {
                 if (middle && offset === 2) container.append(middle);
-                container.insertBefore(criarCardNoticia(item, categories), more.parentNode === container ? more : null);
+                const card = criarCardNoticia(item, categories, offset === 0 ? cover : null);
+                container.insertBefore(card, more.parentNode === container ? more : null);
                 offset++;
             });
             if (middle && offset <= 2) container.append(middle);

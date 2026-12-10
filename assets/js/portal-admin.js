@@ -1,3 +1,36 @@
+function iniciarSecoesConfiguracao() {
+    const nav = document.querySelector('.portal-config-nav');
+    const sections = new Map(Array.from(nav.querySelectorAll('a'), link => {
+        const hash = link.getAttribute('href');
+        return [hash, { link, panel: document.getElementById(hash.slice(1)) }];
+    }));
+    const defaultSection = sections.values().next().value;
+
+    function showSection(moveFocus = false) {
+        const active = sections.get(location.hash) || defaultSection;
+        for (const section of sections.values()) {
+            section.panel.hidden = section !== active;
+            if (section === active) section.link.setAttribute('aria-current', 'location');
+            else section.link.removeAttribute('aria-current');
+        }
+        if (moveFocus) {
+            const heading = active.panel.querySelector('h2');
+            heading.tabIndex = -1;
+            heading.focus();
+        }
+    }
+
+    nav.addEventListener('click', event => {
+        const link = event.target.closest('a');
+        if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+        showSection(true);
+    });
+    window.addEventListener('hashchange', () => showSection());
+    showSection();
+}
+
 function portalFormValues(form) {
     return Object.fromEntries(Array.from(form.elements).filter(field => field.name).map(field => {
         if (field.type === 'checkbox') return [field.name, field.checked];
@@ -80,7 +113,7 @@ async function iniciarConfiguracoes() {
 function iniciarColecao({ formId, listId, table, label, transform, forEdit,
     sort = 'sort_order', isActive = row => row.is_active, describe = () => '',
     usedMessage = 'Este registro está em uso. Você pode desativá-lo.',
-    duplicateMessage, permissionMessage }) {
+    duplicateMessage, permissionMessage, missingColumnMessage }) {
     const form = document.getElementById(formId);
     const list = document.getElementById(listId);
     const message = form.querySelector('[role=status]');
@@ -98,6 +131,7 @@ function iniciarColecao({ formId, listId, table, label, transform, forEdit,
                 '23505': duplicateMessage,
                 '42501': permissionMessage,
                 'PGRST116': permissionMessage,
+                'PGRST204': missingColumnMessage,
             })[error.code] || error.message;
         } finally { busy = submit.disabled = false; }
     }
@@ -197,8 +231,8 @@ async function iniciarPlanosRenovacao() {
         const button = Portal.element('button', 'Salvar', 'admin-button admin-button-primary');
         button.type = 'submit';
         button.setAttribute('aria-label', 'Salvar plano ' + names[plan.months]);
-        fields.append(priceLabel, activeLabel);
-        form.append(heading, fields, button);
+        fields.append(priceLabel);
+        form.append(heading, fields, activeLabel, button);
         row.append(form);
         list.append(row);
         form.addEventListener('submit', async event => {
@@ -224,7 +258,10 @@ async function iniciarPlanosRenovacao() {
 const planPrice = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const planCategories = Object.fromEntries(Array.from(document.querySelectorAll('#portal-plans select option'))
     .filter(option => option.value).map(option => [option.value, option.textContent]));
+const categoryMenus = Object.fromEntries(Array.from(document.querySelectorAll('#portal-categories select option'))
+    .filter(option => option.value).map(option => [option.value, option.textContent]));
 
+iniciarSecoesConfiguracao();
 exigirAdminPortal(() => Promise.all([
     iniciarPlanosRenovacao(),
     iniciarColecao({
@@ -244,8 +281,10 @@ exigirAdminPortal(() => Promise.all([
     iniciarConfiguracoes(),
     iniciarColecao({
         formId: 'portal-categories', listId: 'category-records', table: 'portal_categories', label: 'name',
-        describe: row => 'Slug: ' + row.slug + ' · Ordem: ' + row.sort_order,
+        describe: row => 'Slug: ' + row.slug + ' · Menu: ' + (categoryMenus[row.menu_group] || 'Não definido') +
+            ' · Ordem: ' + row.sort_order,
         usedMessage: 'Esta categoria está vinculada a matérias. Você pode desativá-la.',
+        missingColumnMessage: 'Aplique a migração 012 no Supabase para salvar a categoria com o menu escolhido.',
     }),
     iniciarColecao({
         formId: 'portal-videos', listId: 'video-records', table: 'portal_videos', label: 'title',

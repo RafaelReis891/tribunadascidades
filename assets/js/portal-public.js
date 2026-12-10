@@ -1,6 +1,7 @@
 async function iniciarNavegacaoPortal() {
     const cities = document.querySelector('[data-news-group="cities"]');
     const sections = document.querySelector('[data-news-group="sections"]');
+    const classifieds = document.querySelector('[data-classified-nav]');
     if (!cities || !sections) return;
 
     const params = new URL(location.href).searchParams;
@@ -13,18 +14,24 @@ async function iniciarNavegacaoPortal() {
         current ? Portal.getCategory(current) : null
     ]);
     const cityRoutes = new Set(knownCities.filter(Boolean).map(item => item.slug));
-    const lists = { cities: document.createDocumentFragment(), sections: document.createDocumentFragment() };
+    const lists = {
+        cities: document.createDocumentFragment(),
+        sections: document.createDocumentFragment(),
+        classifieds: document.createDocumentFragment()
+    };
     for (const item of categories.filter(category => category.is_active)) {
         const link = Portal.element('a', item.name);
         link.href = new URL('pages/categoria.html?cidade=' + encodeURIComponent(item.slug), PORTAL_BASE_URL).href;
         if (selected?.slug === item.slug) link.setAttribute('aria-current', 'page');
-        lists[cityRoutes.has(item.slug) ? 'cities' : 'sections'].append(link);
+        const group = item.menu_group ?? (cityRoutes.has(item.slug) ? 'cities' : 'sections');
+        lists[group].append(link);
     }
 
     for (const [panel, links] of [[cities, lists.cities], [sections, lists.sections]]) {
         panel.closest('[data-nav-group]').hidden = !links.childElementCount;
         panel.replaceChildren(links);
     }
+    classifieds?.append(lists.classifieds);
 }
 
 function marcarClassificadoAtual() {

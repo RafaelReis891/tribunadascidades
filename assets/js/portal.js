@@ -24,6 +24,36 @@ const Portal = (() => {
         return node;
     }
 
+    function articleContent(data) {
+        const configPurify = {
+            ADD_TAGS: ['iframe'],
+            ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling', 'src', 'width', 'height', 'class', 'style']
+        };
+
+        const content = document.createElement('div');
+        content.className = 'news-content';
+        const htmlSeguro = DOMPurify.sanitize(data.content || '', configPurify);
+        const documento = new DOMParser().parseFromString(htmlSeguro, 'text/html');
+        const blocks = Array.from(documento.body.children);
+        const heading = blocks.find(block => block.matches('h1') && block.textContent.trim() === data.title);
+        const legacySubtitle = heading?.nextElementSibling;
+        const subtitle = documento.body.querySelector(':scope > [data-article-subtitle]') ||
+            (legacySubtitle?.matches('p') && legacySubtitle.firstElementChild?.matches('strong') &&
+             legacySubtitle.nextElementSibling?.textContent.trim().startsWith('Por Tribuna das Cidades |')
+                ? legacySubtitle : null);
+        subtitle?.remove();
+        documento.querySelectorAll('h1').forEach(elemento => {
+            if (elemento.textContent.trim() === (data.title || '').trim()) elemento.remove();
+        });
+        documento.querySelectorAll('p').forEach(elemento => {
+            const texto = elemento.textContent.trim();
+            if (texto === data.category || texto.startsWith('Por Tribuna das Cidades |')) elemento.remove();
+        });
+        content.innerHTML = documento.body.innerHTML;
+        if (subtitle) subtitle.classList.add('article-subtitle');
+        return { content, subtitle };
+    }
+
     function youtubeId(value) {
         const safe = url(value, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtube-nocookie.com']);
         if (!safe) return '';
@@ -78,5 +108,5 @@ const Portal = (() => {
         youtube: { label: 'YouTube', domains: ['youtube.com', 'www.youtube.com', 'youtu.be', 'm.youtube.com'] }
     };
 
-    return { element, url, youtubeId, getCategories, getCategory, settingsData, whatsappLink, socials };
+    return { element, articleContent, url, youtubeId, getCategories, getCategory, settingsData, whatsappLink, socials };
 })();

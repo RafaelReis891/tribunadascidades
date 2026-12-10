@@ -1,8 +1,3 @@
-const configPurify = {
-    ADD_TAGS: ['iframe'],
-    ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling', 'src', 'width', 'height', 'class', 'style']
-};
-
 async function carregarNoticia() {
     window.ArticleAudio?.clear();
     const container = document.getElementById('article-container');
@@ -25,27 +20,7 @@ async function carregarNoticia() {
         const meta = document.createElement('p');
         meta.className = 'article-meta';
         meta.textContent = `📅 ${new Date(data.published_at).toLocaleDateString('pt-BR')} | ✍️ Tribuna das Cidades`;
-        const conteudo = document.createElement('div');
-        conteudo.className = 'news-content';
-        const htmlSeguro = DOMPurify.sanitize(data.content || '', configPurify);
-        const documento = new DOMParser().parseFromString(htmlSeguro, 'text/html');
-        const blocks = Array.from(documento.body.children);
-        const heading = blocks.find(block => block.matches('h1') && block.textContent.trim() === data.title);
-        const legacySubtitle = heading?.nextElementSibling;
-        const subtitle = documento.body.querySelector(':scope > [data-article-subtitle]') ||
-            (legacySubtitle?.matches('p') && legacySubtitle.firstElementChild?.matches('strong') &&
-             legacySubtitle.nextElementSibling?.textContent.trim().startsWith('Por Tribuna das Cidades |')
-                ? legacySubtitle : null);
-        subtitle?.remove();
-        documento.querySelectorAll('h1').forEach(elemento => {
-            if (elemento.textContent.trim() === (data.title || '').trim()) elemento.remove();
-        });
-        documento.querySelectorAll('p').forEach(elemento => {
-            const texto = elemento.textContent.trim();
-            if (texto === data.category || texto.startsWith('Por Tribuna das Cidades |')) elemento.remove();
-        });
-        conteudo.innerHTML = documento.body.innerHTML;
-        if (subtitle) subtitle.classList.add('article-subtitle');
+        const { content: conteudo, subtitle } = Portal.articleContent(data);
         container.replaceChildren(categoria, titulo, ...(subtitle ? [subtitle] : []), meta, conteudo);
         try {
             window.ArticleAudio?.mount({ title: data.title, subtitle: subtitle?.textContent, content: conteudo, before: conteudo });

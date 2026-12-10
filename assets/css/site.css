@@ -101,6 +101,58 @@ main.portal-layout {
     main.portal-layout { grid-template-columns: 1fr; }
 }
 
+.home-news-cover {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    min-height: clamp(20rem, 38vw, 34rem);
+    background: #182334;
+    color: #fff;
+}
+
+.home-news-cover-image,
+.home-news-cover::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.home-news-cover-image { z-index: -2; object-fit: cover; }
+.home-news-cover::after {
+    content: "";
+    z-index: -1;
+    background: linear-gradient(0deg, rgb(10 17 28 / 96%), rgb(10 17 28 / 65%) 47%, rgb(10 17 28 / 12%));
+}
+
+.home-news-cover-caption {
+    width: min(100%, 1200px);
+    margin-inline: auto;
+    padding: clamp(1.5rem, 5vw, 3.5rem) 20px;
+}
+
+.home-news-cover-caption .categoria {
+    display: inline-block;
+    padding: .25rem .6rem;
+    border-radius: .25rem;
+    background: #b91c1c;
+    font-size: .78rem;
+    font-weight: 700;
+}
+
+.home-news-cover-caption h2 {
+    max-width: 32ch;
+    margin: .65rem 0;
+    font: 700 clamp(1.65rem, 4vw, 3.3rem)/1.12 var(--fonte-titulo);
+    overflow-wrap: anywhere;
+}
+
+.home-news-cover-caption a { color: inherit; }
+.home-news-cover-caption a:hover { text-decoration: underline; }
+.home-news-cover-caption .meta { color: #f1f5f9; font-size: .85rem; }
+
 /* =========================================
    4. CARDS DE NOTÍCIAS
    ========================================= */
@@ -158,6 +210,7 @@ main.portal-layout {
     font-size: 1.1rem;
     color: #374151;
     line-height: 1.75;
+    overflow-wrap: anywhere;
 }
 
 .news-card .news-content img {

@@ -181,12 +181,12 @@
 .portal-actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; margin: .75rem 0; }
 .portal-records { list-style: none; padding: 0; }
 .portal-records li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; border-top: 1px solid #dbe2eb; }
-.portal-login input, .portal-fields input, .portal-fields textarea { width: 100%; }
+.portal-login input, .portal-fields input, .portal-fields select, .portal-fields textarea { width: 100%; }
 
 .portal-actions .admin-button { width: auto; margin: 0; }
 .portal-actions .admin-button-secondary { color: #344056; border-color: #b4bfd0; }
 .portal-actions a { color: #205286; text-decoration: underline; }
-.portal-login input, .portal-fields input, .portal-fields textarea {
+.portal-login input, .portal-fields input, .portal-fields select, .portal-fields textarea {
     min-height: 38px;
     padding: .45rem .65rem;
     border: 1px solid #dce2ea;
@@ -407,35 +407,61 @@
 }
 
 /* Organização das configurações e catálogos do portal. */
+.portal-config { max-width: 1200px; align-items: start; }
 .portal-config-heading { grid-column: 1 / -1; }
 .portal-config-heading h1 { color: #17243a; font-size: clamp(1.55rem, 3vw, 2rem); }
 .portal-config-nav {
     justify-content: flex-start;
-    border: 0;
-    gap: .45rem;
-    padding: .5rem 0 0;
+    gap: .25rem;
+    padding: .5rem;
+    border: 1px solid #e1e7f0;
+    border-radius: .65rem;
+    background: #fff;
 }
 .portal-config-nav a {
-    padding: .4rem .75rem;
-    border: 1px solid #dce4ef;
-    border-radius: .4rem;
-    background: #fff;
+    padding: .65rem .75rem;
+    border-radius: .35rem;
     color: #344056;
     font-size: .85rem;
     text-transform: none;
 }
 .portal-config-nav a:hover { background: #edf2f8; color: #14223a; text-decoration: none; }
+.portal-config-nav a[aria-current="location"] { background: #fbecee; color: #96212e; font-weight: 700; }
 .portal-config-card { scroll-margin-top: 1rem; min-width: 0; }
 .portal-config-card-heading {
     margin-bottom: .9rem;
     padding-bottom: .7rem;
     border-bottom: 1px solid #e6eaf0;
 }
-.portal-config-card-heading h2 { margin: 0; color: #17243a; font-size: 1.13rem; }
+.portal-config-card-heading h2 { margin: 0 0 .3rem; color: #17243a; font-size: 1.3rem; }
 .portal-config-card-heading p { color: #53627a; font-size: .88rem; }
+.portal-config-card form:has(+ .portal-config-list-heading) {
+    padding: 1rem;
+    border: 1px solid #e1e7f0;
+    border-radius: .55rem;
+    background: #f7f9fc;
+}
+.portal-config-list-heading { margin-top: 1.5rem; color: #17243a; font-size: 1rem; }
 .portal-config-card .admin-field { margin-bottom: 0; font-weight: 650; color: #344056; }
 .portal-config-card .portal-fields { margin-bottom: .75rem; }
-.portal-config-check { display: inline-flex; align-items: center; gap: .45rem; color: #344056; cursor: pointer; }
+.portal-config-check {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    min-height: 2rem;
+    color: #344056;
+    font-size: .875rem;
+    line-height: 1.35;
+    cursor: pointer;
+}
+.portal-config-check input[type="checkbox"] {
+    flex: 0 0 1rem;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: #c52b36;
+    cursor: pointer;
+}
 .portal-config-fieldset {
     min-width: 0;
     margin: 0 0 1rem;
@@ -447,10 +473,16 @@
 .portal-config-card [role="status"] { color: #455872; font-size: .85rem; }
 .portal-config-card [role="status"]:not(:empty) { margin: .5rem 0; }
 .portal-config-card .portal-records { margin-top: .75rem; }
-.portal-config-card .portal-records li { padding: .3rem 0; }
-#renewal-admin-plans > li { padding-block: .8rem; }
+.portal-config-card .portal-records li { padding: .6rem 0; }
+#renewal-admin-plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: .8rem;
+}
+#renewal-admin-plans > li { padding: 1rem; border: 1px solid #e1e7f0; border-radius: .55rem; }
 #renewal-admin-plans form { width: 100%; display: grid; gap: .55rem; justify-items: start; }
-#renewal-admin-plans .portal-fields { width: 100%; align-items: end; }
+#renewal-admin-plans .portal-fields { width: 100%; margin-bottom: 0; }
+#renewal-admin-plans .admin-button { width: auto; margin: 0; }
 .portal-record-caption { min-width: 0; overflow-wrap: anywhere; }
 .portal-record-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; color: #17243a; }
 .portal-record-caption p { color: #53627a; font-size: .82rem; margin-top: .15rem; }
@@ -458,8 +490,13 @@
 .portal-record-badge[data-active="true"] { color: #176144; background: #e1f4ea; }
 .portal-record-featured { color: #315383; background: #e8f0fb; }
 
-@media (min-width: 980px) {
-    .portal-admin:has(.portal-config-card) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-    #portal-plans-card, #portal-settings-card { grid-column: 1 / -1; }
-    #portal-plans .portal-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (min-width: 800px) {
+    .portal-config { grid-template-columns: 13rem minmax(0, 1fr); }
+    .portal-config-nav { position: sticky; top: 1rem; flex-direction: column; }
+}
+
+@media (max-width: 600px) {
+    .portal-config .portal-config-card { padding: 1rem; }
+    .portal-config-nav a { padding: .55rem; }
+    .portal-config-card .portal-records li { gap: .4rem .75rem; }
 }

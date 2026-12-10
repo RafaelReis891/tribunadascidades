@@ -72,6 +72,25 @@
                     </div>
                     <div class="admin-field admin-article-field">
                         <label for="editor-container">Corpo da notícia</label>
+                        <p class="admin-image-help">Clique em uma foto do texto para ajustar sua posição e seu tamanho.</p>
+                        <fieldset id="inline-image-options" class="admin-inline-image-options" hidden>
+                            <legend>Foto selecionada</legend>
+                            <label class="admin-field">Posição no texto
+                                <select id="inline-image-wrap">
+                                    <option value="block">Em linha própria</option>
+                                    <option value="left">À esquerda, com texto ao lado</option>
+                                    <option value="right">À direita, com texto ao lado</option>
+                                </select>
+                            </label>
+                            <label class="admin-field">Largura
+                                <select id="inline-image-width">
+                                    <option value="">Original</option>
+                                    <option value="240">Pequena</option>
+                                    <option value="360">Média</option>
+                                    <option value="640">Grande</option>
+                                </select>
+                            </label>
+                        </fieldset>
                         <div id="editor-container"></div>
                         <small>Use a barra de ferramentas para títulos, listas, links e imagens no texto.</small>
                     </div>

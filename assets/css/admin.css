@@ -37,6 +37,20 @@
 .admin-field > small { color: #788498; font-size: 11px; line-height: 1.5; }
 .admin-article-field { margin-top: 4px; }
 #editor-container { height: 420px; overflow: hidden; border: 1px solid #dce2ea; border-radius: 0 0 6px 6px; background: #fff; }
+.admin-image-help { margin-bottom: .5rem; color: #53627a; font-size: .8rem; }
+.admin-inline-image-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: .6rem;
+    min-width: 0;
+    margin-bottom: .75rem;
+    padding: .6rem .75rem;
+    border: 1px solid #dce2ea;
+    border-radius: .5rem;
+    background: #f7f9fc;
+}
+.admin-inline-image-options legend { padding-inline: .35rem; color: #344056; font-size: .8rem; font-weight: 700; }
+.admin-inline-image-options .admin-field { margin: 0; }
 .news-admin-page .ql-toolbar.ql-snow { padding: 7px 9px; border: 1px solid #dce2ea; border-radius: 6px 6px 0 0; background: #f8f9fb; }
 .news-admin-page .ql-toolbar .ql-formats { margin-right: 9px; }
 .news-admin-page .ql-container.ql-snow { border: 0; }

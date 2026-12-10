@@ -1,6 +1,27 @@
 // ==========================================
 // 1. INICIALIZAÇÃO DO EDITOR QUILL (TOOLBAR COMPLETA)
 // ==========================================
+const QuillImage = Quill.import('formats/image');
+const imageLayouts = ['block', 'left', 'right'];
+class ArticleImage extends QuillImage {
+    static formats(node) {
+        const formats = super.formats(node);
+        if (imageLayouts.includes(node.dataset.imageLayout)) formats.imageLayout = node.dataset.imageLayout;
+        return formats;
+    }
+
+    format(name, value) {
+        if (name !== 'imageLayout') {
+            super.format(name, value);
+        } else if (imageLayouts.includes(value)) {
+            this.domNode.dataset.imageLayout = value;
+        } else {
+            delete this.domNode.dataset.imageLayout;
+        }
+    }
+}
+Quill.register(ArticleImage, true);
+
 const quill = new Quill('#editor-container', {
     theme: 'snow',
     modules: {
@@ -32,6 +53,9 @@ const publishButton = document.getElementById('btn-publish');
 const draftButton = document.getElementById('btn-draft');
 const backButton = document.getElementById('news-back');
 const editorMessage = document.getElementById('status-msg');
+const imageOptions = document.getElementById('inline-image-options');
+const imageWrap = document.getElementById('inline-image-wrap');
+const imageWidth = document.getElementById('inline-image-width');
 const socialSection = document.getElementById('article-social');
 let editorCategories = [];
 let editingNews;
@@ -41,6 +65,35 @@ let savedEditorState = '';
 let originalByline = '';
 let coverPhotos = [];
 let pendingEditorWork = false;
+let selectedInlineImage;
+
+function selecionarFotoDoTexto(image) {
+    selectedInlineImage = image;
+    imageOptions.hidden = !image;
+    if (!image) return;
+    imageWrap.value = image.dataset.imageLayout || 'block';
+    const width = image.getAttribute('width') || '';
+    const custom = imageWidth.querySelector('[data-custom-width]');
+    custom?.remove();
+    if (![...imageWidth.options].some(option => option.value === width)) {
+        const option = new Option('Largura atual (' + width + ')', width);
+        option.dataset.customWidth = '';
+        imageWidth.add(option);
+    }
+    imageWidth.value = width;
+}
+
+quill.root.addEventListener('click', event => {
+    selecionarFotoDoTexto(event.target.closest('img'));
+});
+
+for (const [select, format] of [[imageWrap, 'imageLayout'], [imageWidth, 'width']]) {
+    select.addEventListener('change', () => {
+        if (!selectedInlineImage || !quill.root.contains(selectedInlineImage) || pendingEditorWork) return;
+        const image = Quill.find(selectedInlineImage);
+        quill.formatText(quill.getIndex(image), 1, format, select.value || false, 'user');
+    });
+}
 
 function avisarEditor(message, type = '') {
     editorMessage.className = ['admin-status-message', type].filter(Boolean).join(' ');
@@ -49,6 +102,7 @@ function avisarEditor(message, type = '') {
 
 function bloquearEditor(busy) {
     pendingEditorWork = busy;
+    imageOptions.disabled = busy;
     for (const field of [titleInput, subtitleInput, categoryInput, thumbnailInput,
         publishButton, draftButton, backButton, ...thumbnailPreview.querySelectorAll('button')]) field.disabled = busy;
     quill.enable(!busy);
@@ -119,6 +173,7 @@ function abrirNoticiaNoEditor(article = null) {
     thumbnailInput.value = '';
     exibirCapas();
     quill.setContents(quill.clipboard.convert(AdminArticleContent.forEditor(parts.body)), 'silent');
+    selecionarFotoDoTexto(null);
     editorBodyAtLoad = quill.root.innerHTML;
     savedEditorState = estadoDoEditor();
     socialSection.hidden = true;
@@ -192,6 +247,8 @@ fileInputInline.addEventListener('change', async () => {
     try {
         const url = await enviarImagemNoticia(file, 'inline');
         quill.insertEmbed(inlineImageIndex, 'image', url);
+        quill.formatText(inlineImageIndex, 1, 'imageLayout', 'block');
+        selecionarFotoDoTexto([...quill.root.querySelectorAll('img')].find(image => image.src === url));
         avisarEditor('Imagem inserida no texto.', 'success');
     } catch (error) {
         avisarEditor('Não foi possível enviar a imagem. ' + error.message, 'error');

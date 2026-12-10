@@ -285,6 +285,31 @@ main.portal-layout {
 .article-meta { margin-bottom: 24px; color: var(--cor-texto-claro); font-size: .95rem; }
 .article-page .news-content { font-size: 1.1rem; line-height: 1.8; overflow-wrap: anywhere; }
 .article-page .news-content img { max-width: 100%; height: auto; }
+.news-content { display: flow-root; }
+:is(.news-content, .ql-editor) img[data-image-layout] {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: .6rem auto;
+}
+:is(.news-content, .ql-editor) img:is([data-image-layout="left"], [data-image-layout="right"]) {
+    max-width: 45%;
+}
+:is(.news-content, .ql-editor) img[data-image-layout="left"] {
+    float: left;
+    margin: .35rem 1rem .5rem 0;
+}
+:is(.news-content, .ql-editor) img[data-image-layout="right"] {
+    float: right;
+    margin: .35rem 0 .5rem 1rem;
+}
+@media (max-width: 600px) {
+    .news-content img:is([data-image-layout="left"], [data-image-layout="right"]) {
+        float: none;
+        max-width: 100%;
+        margin: .6rem auto;
+    }
+}
 @media (max-width: 768px) {
     .article-layout { margin: 20px auto; padding: 0 15px; }
     .article-page { padding: 20px; }

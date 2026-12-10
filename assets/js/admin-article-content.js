@@ -40,8 +40,9 @@ const AdminArticleContent = (() => {
         if (!coverBlocks.length) {
             const first = byline?.nextElementSibling || blocks.find(node => !metadata.includes(node) &&
                 (!node.matches('p') || node.textContent.trim() || node.querySelector('img, iframe, video, audio')));
-            if (first?.matches('img[src]') || (first?.matches('p') && !first.textContent.trim() &&
-                first.children.length === 1 && first.firstElementChild.matches('img[src]'))) {
+            const legacyImage = 'img[src]:not([data-image-layout])';
+            if (first?.matches(legacyImage) || (first?.matches('p') && !first.textContent.trim() &&
+                first.children.length === 1 && first.firstElementChild.matches(legacyImage))) {
                 coverBlocks.push(first);
             }
         }

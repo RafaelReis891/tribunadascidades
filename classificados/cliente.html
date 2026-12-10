@@ -95,13 +95,22 @@
                         </section>
                         <details class="client-section client-brand-settings">
                             <summary>Identidade do anunciante</summary>
-                            <div class="client-branding">
-                                <p>Essa logo aparece junto aos seus anúncios.</p>
+                            <form id="client-identity-form" class="classified-form client-branding">
+                                <label>Nome do anunciante
+                                    <input name="business_name" type="text" autocomplete="organization" maxlength="120" required>
+                                </label>
+                                <label>Telefone ou WhatsApp com DDD
+                                    <input name="contact_phone" type="tel" autocomplete="tel" maxlength="24" placeholder="(19) 99999-9999">
+                                    <small>Preenche o contato dos novos anúncios. Você pode alterá-lo ao publicar.</small>
+                                </label>
                                 <img id="client-logo-preview" class="client-logo-preview" alt="Logo do anunciante" hidden>
-                                <label>Logo<input id="client-logo-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
-                                <button id="save-client-logo" class="btn btn-secondary" type="button">Atualizar logo</button>
-                                <div id="logo-message" class="classified-message" aria-live="polite"></div>
-                            </div>
+                                <label>Logotipo
+                                    <input name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+                                    <small>O nome e o logotipo aparecem junto aos seus anúncios.</small>
+                                </label>
+                                <button class="btn btn-secondary" type="submit">Salvar dados</button>
+                                <div id="client-identity-message" class="classified-message" role="status"></div>
+                            </form>
                         </details>
                     </aside>
                 </div>

@@ -6,6 +6,7 @@ const loginPanel = document.getElementById('client-login');
 const invitePanel = document.getElementById('client-invite');
 const dashboard = document.getElementById('client-dashboard');
 const portalAdminLink = document.getElementById('client-portal-admin');
+const identityForm = document.getElementById('client-identity-form');
 let portalAccessCheck;
 const adForm = document.getElementById('classified-ad-form');
 const adDialog = document.getElementById('client-ad-dialog');
@@ -63,7 +64,7 @@ document.getElementById('client-invite-form').addEventListener('submit', async e
         submit.disabled = false;
     }
 });
-document.getElementById('save-client-logo').addEventListener('click', salvarLogoCliente);
+identityForm.addEventListener('submit', salvarIdentidadeCliente);
 document.getElementById('ad-images').addEventListener('change', renderizarPreviewFotos);
 document.getElementById('ad-category').addEventListener('change', () => atualizarCamposImovel());
 
@@ -100,34 +101,52 @@ function atualizarCamposImovel(currentProduct) {
 async function enviarImagem(file, prefixo) {
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw new Error('Use imagens PNG, JPEG ou WebP.');
     if (file.size > 8 * 1024 * 1024) throw new Error('Cada imagem deve ter no máximo 8 MB.');
-    const extension = file.name.split('.').pop().toLowerCase();
+    const extensions = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+    const extension = prefixo === 'logo' ? extensions[file.type] : file.name.split('.').pop().toLowerCase();
     const path = `classifieds/${clientUser.id}/${prefixo}-${crypto.randomUUID()}.${extension}`;
     const { error } = await db.storage.from('classified-images').upload(path, file, { contentType: file.type });
     if (error) throw error;
     return db.storage.from('classified-images').getPublicUrl(path).data.publicUrl;
 }
 
-async function salvarLogoCliente() {
-    const file = document.getElementById('client-logo-file').files[0];
-    const target = document.getElementById('logo-message');
-    if (!file) { clientMessage(target, 'Selecione uma imagem para a logo.', 'error'); return; }
-    const button = document.getElementById('save-client-logo'); button.disabled = true;
+async function salvarIdentidadeCliente(event) {
+    event.preventDefault();
+    const { business_name: name, contact_phone: phone, logo } = identityForm.elements;
+    const target = document.getElementById('client-identity-message');
+    const button = identityForm.querySelector('button[type=submit]');
+    if (!clientAccount || button.disabled) return;
+    const businessName = name.value.trim();
+    const contactPhone = phone.value.replace(/[\s()+.\-]/g, '');
+    if (!businessName) { clientMessage(target, 'Informe o nome do anunciante.', 'error'); return; }
+    if (contactPhone && !/^(?:55)?[1-9][0-9]{9,10}$/.test(contactPhone)) {
+        clientMessage(target, 'Informe um telefone brasileiro válido com DDD.', 'error');
+        return;
+    }
+    button.disabled = true;
+    clientMessage(target, 'Salvando dados…');
     try {
-        const url = await enviarImagem(file, 'logo');
-        const { error } = await db.rpc('classified_update_my_logo', { p_logo_url: url });
+        const file = logo.files[0];
+        const url = file ? await enviarImagem(file, 'logo') : null;
+        const { data, error } = await db.rpc('classified_update_my_identity', {
+            p_business_name: businessName, p_contact_phone: contactPhone, p_logo_url: url,
+        }).single();
         if (error) throw error;
-        clientAccount.logo_url = url;
-        atualizarPreviewLogo();
-        document.getElementById('client-logo-file').value = '';
-        clientMessage(target, 'Logo atualizada.', 'success');
+        Object.assign(clientAccount, data);
+        preencherIdentidadeCliente();
+        clientMessage(target, 'Dados do anunciante atualizados.', 'success');
     } catch (error) { clientMessage(target, error.message, 'error'); }
     finally { button.disabled = false; }
 }
 
-function atualizarPreviewLogo() {
+function preencherIdentidadeCliente() {
+    identityForm.elements.business_name.value = clientAccount.business_name;
+    identityForm.elements.contact_phone.value = clientAccount.contact_phone || '';
+    identityForm.elements.logo.value = '';
+    document.getElementById('client-account-summary').textContent = clientAccount.business_name;
     const image = document.getElementById('client-logo-preview');
-    image.hidden = !clientAccount?.logo_url;
-    if (clientAccount?.logo_url) image.src = clientAccount.logo_url;
+    image.hidden = !clientAccount.logo_url;
+    if (clientAccount.logo_url) image.src = clientAccount.logo_url;
+    else image.removeAttribute('src');
 }
 
 async function verificarAcessoPortal(user) {
@@ -157,14 +176,13 @@ async function carregarPainelCliente() {
     dashboard.hidden = !clientUser || needsPassword;
     if (!clientUser || needsPassword) return;
     const { data: account, error } = await db.from('classified_clients')
-        .select('id,business_name,logo_url,status,expires_at').eq('user_id', clientUser.id).maybeSingle();
+        .select('id,business_name,logo_url,contact_phone,status,expires_at').eq('user_id', clientUser.id).maybeSingle();
     if (error || !account) {
         clientMessage(document.getElementById('client-status-message'), error?.message || 'Conta de anunciante não encontrada.', 'error');
         return;
     }
     clientAccount = account;
-    atualizarPreviewLogo();
-    document.getElementById('client-account-summary').textContent = account.business_name;
+    preencherIdentidadeCliente();
     const [capacity, renewal, commerceCategories] = await Promise.all([
         db.rpc('classified_shop_my_capacity'),
         db.rpc('classified_account_my_renewal').maybeSingle(),
@@ -411,6 +429,7 @@ newAdButton.addEventListener('click', () => {
     if (saveAdButton.disabled) return;
     limparFormularioAnuncio();
     preencherCategoriasAnuncio();
+    document.getElementById('ad-whatsapp').value = clientAccount.contact_phone || '';
     adDialog.showModal();
 });
 closeAdButtons.forEach(button => button.addEventListener('click', () => adDialog.close()));

@@ -5,6 +5,7 @@ const CATEGORIAS_CLIENTE = {
 const loginPanel = document.getElementById('client-login');
 const invitePanel = document.getElementById('client-invite');
 const dashboard = document.getElementById('client-dashboard');
+const signupLink = document.getElementById('client-signup-link');
 const portalAdminLink = document.getElementById('client-portal-admin');
 const identityForm = document.getElementById('client-identity-form');
 let portalAccessCheck;
@@ -26,6 +27,31 @@ let publiclyVisibleAds = new Set();
 let clientAds = [];
 let editingAdId = null;
 let editingImageUrls = [];
+
+const clientPanelNav = document.querySelector('.client-panel-nav');
+const clientSections = [...clientPanelNav.querySelectorAll('a')].map(link => ({
+    link, panel: document.getElementById(link.hash.slice(1))
+}));
+
+function mostrarSecaoAnunciante(moveFocus = false) {
+    const active = clientSections.find(section => section.link.hash === location.hash) || clientSections[0];
+    for (const section of clientSections) {
+        section.panel.hidden = section !== active;
+        if (section === active) section.link.setAttribute('aria-current', 'location');
+        else section.link.removeAttribute('aria-current');
+    }
+    if (moveFocus) active.panel.querySelector('h3').focus();
+}
+
+clientPanelNav.addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    mostrarSecaoAnunciante(true);
+});
+window.addEventListener('hashchange', () => mostrarSecaoAnunciante());
+mostrarSecaoAnunciante();
 
 function clientMessage(element, text, type = 'info') { element.className = `classified-message ${type}`; element.textContent = text; }
 function clientCategoryName(slug) {
@@ -171,6 +197,7 @@ async function carregarPainelCliente() {
     clientUser = sessionData.session?.user;
     verificarAcessoPortal(clientUser);
     const needsPassword = Boolean(clientUser?.user_metadata?.portal_invite && !clientUser.user_metadata.portal_password_set);
+    signupLink.hidden = Boolean(clientUser);
     loginPanel.hidden = Boolean(clientUser);
     invitePanel.hidden = !needsPassword;
     dashboard.hidden = !clientUser || needsPassword;
@@ -275,7 +302,7 @@ function renderizarPainelCliente() {
     if (clientAccount.status === 'suspended') {
         clientMessage(statusMessage, 'Sua conta está suspensa. Fale com a Tribuna.', 'info');
     } else if ((!temVagas || !podePublicar) && !expired) {
-        clientMessage(statusMessage, 'Você pode comprar vagas em Loja e compras. A publicação fica disponível após a confirmação do Pix.', 'info');
+        clientMessage(statusMessage, 'Você pode comprar vagas na seção Vagas e licença. A publicação fica disponível após a confirmação do Pix.', 'info');
     } else {
         statusMessage.textContent = '';
         statusMessage.className = 'classified-message';
@@ -290,7 +317,7 @@ function renderizarPainelCliente() {
         const { limit, free } = vagasDaCategoria(category, today);
         const row = document.createElement('p');
         const amount = document.createElement('strong');
-        amount.textContent = limit ? `${free} de ${limit} disponíveis` :
+        amount.textContent = limit ? `${free} de ${limit} vagas livres` :
             clientAccount.status === 'suspended' ? 'Conta suspensa' : 'Sem vagas vigentes';
         const name = document.createElement('span');
         name.textContent = label;
@@ -342,10 +369,9 @@ function renderizarAnunciosCliente() {
         badge.dataset.adState = state;
         badge.textContent = clientAdStates[state];
 
-        const photos = ad.image_urls?.length || Number(Boolean(ad.image_url));
         const detail = document.createElement('p');
         const productCategory = clientCommerceCategories.find(item => item.slug === ad.product_category)?.name || ad.product_category;
-        detail.textContent = [clientCategoryName(ad.category), productCategory, `${photos} foto(s)`,
+        detail.textContent = [productCategory || clientCategoryName(ad.category), ad.price,
             ad.offer_ends_at && `Oferta até ${new Date(`${ad.offer_ends_at}T12:00:00`).toLocaleDateString('pt-BR')}`
         ].filter(Boolean).join(' • ');
         info.append(title, badge, detail);

@@ -17,7 +17,7 @@
             </button>
             <div class="mobile-nav-panel" id="portal-navigation" data-menu-panel>
                 <div class="mobile-nav-content">
-                    <nav><a href="../index.html">Início</a><a href="index.html?categoria=imoveis">Ver classificados</a><a href="cadastro.html">Entrar / cadastro</a></nav>
+                    <nav><a href="../index.html">Início</a><a href="index.html?categoria=imoveis">Ver classificados</a><a id="client-signup-link" href="cadastro.html">Entrar / cadastro</a></nav>
                 </div>
             </div>
         </div>
@@ -54,7 +54,6 @@
                     <p id="client-account-summary"></p>
                 </div>
                 <div class="classified-form-actions">
-                    <a class="btn btn-primary" href="loja.html">Loja e compras</a>
                     <a id="client-portal-admin" class="btn btn-secondary" href="../admin/portal-admin.html" hidden>Abrir administração do portal</a>
                     <button id="client-logout" class="btn btn-secondary" type="button">Sair</button>
                 </div>
@@ -62,58 +61,61 @@
             <div id="client-status-message" class="classified-message" role="status"></div>
             <div id="client-feedback" class="classified-message" role="status"></div>
             <div id="client-overview" hidden>
-                <section class="client-section client-license" aria-labelledby="client-license-title">
-                    <div>
-                        <h3 id="client-license-title">Licença do anunciante</h3>
-                        <p id="client-license-status"></p>
+                <nav class="client-panel-nav" aria-label="Seções do painel do anunciante">
+                    <a href="#anuncios" aria-current="location">Meus anúncios</a>
+                    <a href="#vagas-e-licenca">Vagas e licença</a>
+                    <a href="#dados-da-conta">Dados da conta</a>
+                </nav>
+                <section class="client-section" id="anuncios" aria-labelledby="client-ads-title">
+                    <div class="client-list-toolbar">
+                        <h3 id="client-ads-title" tabindex="-1">Meus anúncios</h3>
+                        <button id="client-new-ad" class="btn btn-primary" type="button" aria-haspopup="dialog" disabled>Novo anúncio</button>
                     </div>
-                    <a id="client-renew-license" class="btn btn-primary" href="loja.html?modo=renovar" hidden>Renovar licença</a>
+                    <label class="client-ad-filter">Filtrar por situação
+                        <select id="client-ad-filter">
+                            <option value="all">Todos os anúncios</option>
+                            <option value="active">Ativos</option>
+                            <option value="expired">Vencidos</option>
+                            <option value="draft">Rascunhos</option>
+                            <option value="inactive">Indisponíveis</option>
+                        </select>
+                    </label>
+                    <div id="client-ads-list" class="client-ads-list"></div>
                 </section>
-
-                <div class="client-workspace-grid">
-                    <section class="client-section" aria-labelledby="client-ads-title">
-                        <div class="client-list-toolbar">
-                            <h3 id="client-ads-title" tabindex="-1">Meus anúncios</h3>
-                            <button id="client-new-ad" class="btn btn-primary" type="button" aria-haspopup="dialog" disabled>Novo anúncio</button>
+                <section class="client-section" id="vagas-e-licenca" aria-labelledby="client-plans-title" hidden>
+                    <div class="client-list-toolbar">
+                        <h3 id="client-plans-title" tabindex="-1">Vagas e licença</h3>
+                        <a class="btn btn-primary" href="loja.html">Loja e compras</a>
+                    </div>
+                    <div class="client-license">
+                        <div>
+                            <h4>Licença da conta</h4>
+                            <p id="client-license-status"></p>
                         </div>
-                        <label class="client-ad-filter">Status
-                            <select id="client-ad-filter">
-                                <option value="all">Todos os anúncios</option>
-                                <option value="active">Ativos</option>
-                                <option value="expired">Vencidos</option>
-                                <option value="draft">Rascunhos</option>
-                                <option value="inactive">Indisponíveis</option>
-                            </select>
+                        <a id="client-renew-license" class="btn btn-secondary" href="loja.html?modo=renovar" hidden>Renovar licença</a>
+                    </div>
+                    <h4>Vagas para publicar por categoria</h4>
+                    <div id="client-quotas" class="quota-list"></div>
+                </section>
+                <section class="client-section client-brand-settings" id="dados-da-conta" aria-labelledby="client-identity-title" hidden>
+                    <h3 id="client-identity-title" tabindex="-1">Dados da conta</h3>
+                    <form id="client-identity-form" class="classified-form client-branding">
+                        <label>Nome do anunciante
+                            <input name="business_name" type="text" autocomplete="organization" maxlength="120" required>
                         </label>
-                        <div id="client-ads-list" class="client-ads-list"></div>
-                    </section>
-
-                    <aside class="client-workspace-side">
-                        <section class="client-section" aria-labelledby="client-quotas-title">
-                            <h3 id="client-quotas-title">Vagas para publicar</h3>
-                            <div id="client-quotas" class="quota-list"></div>
-                        </section>
-                        <details class="client-section client-brand-settings">
-                            <summary>Identidade do anunciante</summary>
-                            <form id="client-identity-form" class="classified-form client-branding">
-                                <label>Nome do anunciante
-                                    <input name="business_name" type="text" autocomplete="organization" maxlength="120" required>
-                                </label>
-                                <label>Telefone ou WhatsApp com DDD
-                                    <input name="contact_phone" type="tel" autocomplete="tel" maxlength="24" placeholder="(19) 99999-9999">
-                                    <small>Preenche o contato dos novos anúncios. Você pode alterá-lo ao publicar.</small>
-                                </label>
-                                <img id="client-logo-preview" class="client-logo-preview" alt="Logo do anunciante" hidden>
-                                <label>Logotipo
-                                    <input name="logo" type="file" accept="image/png,image/jpeg,image/webp">
-                                    <small>O nome e o logotipo aparecem junto aos seus anúncios.</small>
-                                </label>
-                                <button class="btn btn-secondary" type="submit">Salvar dados</button>
-                                <div id="client-identity-message" class="classified-message" role="status"></div>
-                            </form>
-                        </details>
-                    </aside>
-                </div>
+                        <label>Telefone ou WhatsApp com DDD
+                            <input name="contact_phone" type="tel" autocomplete="tel" maxlength="24" placeholder="(19) 99999-9999">
+                            <small>Preenche o contato dos novos anúncios. Você pode alterá-lo ao publicar.</small>
+                        </label>
+                        <img id="client-logo-preview" class="client-logo-preview" alt="Logo do anunciante" hidden>
+                        <label>Logotipo
+                            <input name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+                            <small>O nome e o logotipo aparecem junto aos seus anúncios.</small>
+                        </label>
+                        <button class="btn btn-secondary" type="submit">Salvar dados</button>
+                        <div id="client-identity-message" class="classified-message" role="status"></div>
+                    </form>
+                </section>
             </div>
         </section>
 

@@ -42,6 +42,7 @@ function montarCapaNoticia(cover, content, badge, title, meta) {
     const photo = Portal.element('img', '', 'home-news-cover-image');
     photo.alt = image.alt === title.textContent ? '' : image.alt;
     photo.fetchPriority = 'high';
+    photo.addEventListener('error', () => photo.remove(), { once: true });
     photo.src = src;
 
     const heading = Portal.element('h2');

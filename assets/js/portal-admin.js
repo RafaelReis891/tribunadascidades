@@ -111,7 +111,7 @@ async function iniciarConfiguracoes() {
 }
 
 function iniciarColecao({ formId, listId, table, label, transform, forEdit,
-    sort = 'sort_order', isActive = row => row.is_active, describe = () => '',
+    sort = 'sort_order', group, isActive = row => row.is_active, describe = () => '',
     usedMessage = 'Este registro está em uso. Você pode desativá-lo.',
     duplicateMessage, permissionMessage, missingColumnMessage, beforeReload, onChange, refreshOn }) {
     const form = document.getElementById(formId);
@@ -141,6 +141,24 @@ function iniciarColecao({ formId, listId, table, label, transform, forEdit,
         const { data, error } = await db.from(table).select('*').order(sort).order(label);
         if (error) throw error;
         list.replaceChildren();
+        if (!data.length) {
+            list.append(Portal.element(group ? 'p' : 'li', 'Nenhum registro cadastrado.'));
+            return;
+        }
+        const groupLists = new Map();
+        const groupKey = row => Object.hasOwn(group.labels, row[group.field]) ? row[group.field] : '';
+        if (group) {
+            const present = new Set(data.map(groupKey));
+            for (const [key, title] of [...Object.entries(group.labels), ['', 'Sem menu definido']]) {
+                if (!present.has(key)) continue;
+                const section = Portal.element('section', '', 'portal-category-group');
+                const heading = Portal.element('h4', title, 'portal-category-group-title');
+                const records = Portal.element('ul', '', 'portal-records');
+                section.append(heading, records);
+                list.append(section);
+                groupLists.set(key, records);
+            }
+        }
         for (const row of data) {
             const active = isActive(row);
             const item = Portal.element('li');
@@ -175,9 +193,9 @@ function iniciarColecao({ formId, listId, table, label, transform, forEdit,
             }));
             actions.append(edit, remove);
             item.append(caption, actions);
-            list.append(item);
+            const target = group ? groupLists.get(groupKey(row)) : list;
+            target.append(item);
         }
-        if (!data.length) list.append(Portal.element('li', 'Nenhum registro cadastrado.'));
     }
 
     form.addEventListener('reset', () => { selectedId = undefined; message.textContent = ''; });
@@ -302,9 +320,10 @@ exigirAdminPortal(() => Promise.all([
     iniciarConfiguracoes(),
     iniciarColecao({
         formId: 'portal-categories', listId: 'category-records', table: 'portal_categories', label: 'name',
+        group: { field: 'menu_group', labels: categoryMenus },
         onChange: () => document.dispatchEvent(new Event('commerce-category-changed')),
-        describe: row => 'Slug: ' + row.slug + ' · Menu: ' + (categoryMenus[row.menu_group] || 'Não definido') +
-            ' · Ordem: ' + row.sort_order,
+        describe: row => 'Ordem ' + row.sort_order + (row.classified_section
+            ? ' · Seção principal dos classificados' : ' · Slug: ' + row.slug),
         usedMessage: 'Esta categoria está vinculada a matérias. Você pode desativá-la.',
         missingColumnMessage: 'Aplique a migração 012 no Supabase para salvar a categoria com o menu escolhido.',
     }),

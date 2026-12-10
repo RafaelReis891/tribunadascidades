@@ -23,7 +23,10 @@ async function iniciarNavegacaoPortal() {
         const link = Portal.element('a', item.name);
         const group = item.menu_group ?? (cityRoutes.has(item.slug) ? 'cities' : 'sections');
         if (group === 'classifieds') {
-            link.href = new URL('classificados/index.html?categoria=comercios&produto=' + encodeURIComponent(item.slug), PORTAL_BASE_URL).href;
+            const destination = new URL('classificados/index.html', PORTAL_BASE_URL);
+            destination.searchParams.set('categoria', item.classified_section || 'comercios');
+            if (!item.classified_section) destination.searchParams.set('produto', item.slug);
+            link.href = destination.href;
         } else {
             link.href = new URL('pages/categoria.html?cidade=' + encodeURIComponent(item.slug), PORTAL_BASE_URL).href;
             if (selected?.slug === item.slug) link.setAttribute('aria-current', 'page');
@@ -31,18 +34,19 @@ async function iniciarNavegacaoPortal() {
         lists[group].append(link);
     }
 
-    for (const [panel, links] of [[cities, lists.cities], [sections, lists.sections]]) {
+    for (const [panel, links] of [[cities, lists.cities], [sections, lists.sections], [classifieds, lists.classifieds]]) {
+        if (!panel) continue;
         panel.closest('[data-nav-group]').hidden = !links.childElementCount;
         panel.replaceChildren(links);
     }
-    classifieds?.append(lists.classifieds);
     marcarClassificadoAtual();
 }
 
 function marcarClassificadoAtual() {
     const nav = document.querySelector('[data-classified-nav]');
-    if (!nav) return;
-    const first = new URL(nav.querySelector('a').href);
+    const firstLink = nav?.querySelector('a');
+    if (!firstLink) return;
+    const first = new URL(firstLink.href);
     const locationPath = path => path.replace(/index\.html$/, '').replace(/\/$/, '');
     if (locationPath(first.pathname) !== locationPath(location.pathname)) return;
     const params = new URL(location.href).searchParams;

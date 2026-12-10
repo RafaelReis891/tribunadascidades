@@ -550,6 +550,18 @@
 .portal-record-badge { border-radius: 99px; padding: .12rem .45rem; color: #48566a; background: #edf1f5; font-size: .72rem; font-weight: 700; }
 .portal-record-badge[data-active="true"] { color: #176144; background: #e1f4ea; }
 .portal-record-featured { color: #315383; background: #e8f0fb; }
+.portal-category-groups { display: grid; gap: .85rem; }
+.portal-category-group { min-width: 0; border: 1px solid #dbe2eb; border-radius: .5rem; }
+.portal-category-group-title {
+    margin: 0;
+    padding: .6rem .85rem;
+    border-radius: .5rem .5rem 0 0;
+    background: #f1f5fa;
+    color: #17243a;
+    font-size: .92rem;
+}
+.portal-category-group .portal-records { margin: 0; padding-inline: .85rem; }
+.portal-category-group .portal-records li:first-child { border-top: 0; }
 
 @media (min-width: 800px) {
     .portal-config { grid-template-columns: 13rem minmax(0, 1fr); }

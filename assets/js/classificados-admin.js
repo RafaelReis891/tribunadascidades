@@ -201,10 +201,16 @@ function criarCartaoCliente(client) {
         deleteDialog.showModal();
     });
 
-    save.disabled = remove.disabled = pendingClients.has(client.id);
+    const ads = document.createElement('button');
+    ads.type = 'button';
+    ads.className = 'btn btn-secondary';
+    ads.textContent = 'Ver anúncios';
+    ads.setAttribute('aria-haspopup', 'dialog');
+    ads.addEventListener('click', () => ClassifiedAdminAds.open(client, adminCommerceCategories, ADMIN_CATEGORIAS));
+    save.disabled = remove.disabled = ads.disabled = pendingClients.has(client.id);
     const actions = document.createElement('div');
     actions.className = 'admin-client-actions';
-    actions.append(save, remove);
+    actions.append(save, ads, remove);
     editor.append(actions);
     return card;
 }

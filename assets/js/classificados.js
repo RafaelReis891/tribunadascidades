@@ -95,6 +95,7 @@ function preencherFiltro(select, values, allLabel) {
 async function carregarClassificados() {
     const params = new URL(location.href).searchParams;
     const slug = params.get('categoria');
+    const adId = params.get('anuncio');
     const productSlug = slug === 'comercios' ? CommerceCatalog.slug(params.get('produto')) : null;
     const products = slug === 'comercios' ? await CommerceCatalog.get() : [];
     const separateProducts = products.filter(product => product.managed).map(product => product.slug);
@@ -109,6 +110,10 @@ async function carregarClassificados() {
     const commerceChips = document.getElementById('commerce-category-chips');
     const commerceCategoryFilter = document.getElementById('commerce-category-filter');
     if (!nome) { titulo.textContent = 'Categoria não encontrada'; container.textContent = 'Escolha uma categoria no menu.'; return; }
+    if (adId && !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(adId)) {
+        container.textContent = 'Anúncio não encontrado.';
+        return;
+    }
     titulo.textContent = nome;
     document.title = `${nome} | Classificados - Tribuna das Cidades`;
     propertyFilters.hidden = slug !== 'imoveis';
@@ -119,6 +124,7 @@ async function carregarClassificados() {
         const activeProduct = productSlug || 'all';
         function showProduct(value) {
             const url = new URL(location.href);
+            url.searchParams.delete('anuncio');
             if (value === 'all') url.searchParams.delete('produto');
             else url.searchParams.set('produto', value);
             if (url.href !== location.href) location.assign(url.href);
@@ -149,6 +155,7 @@ async function carregarClassificados() {
     const groups = slug === 'veiculos' ? vehicleSlugs : [slug];
     const results = await Promise.all(groups.map(category => {
         const query = db.rpc('classified_public_ads', { p_category: category });
+        if (adId) query.eq('id', adId);
         if (productSlug) query.eq('product_category', productSlug);
         else if (category === 'comercios' && separateProducts.length) {
             query.not('product_category', 'in', '(' + separateProducts.join(',') + ')');
@@ -162,7 +169,7 @@ async function carregarClassificados() {
         .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     container.replaceChildren();
     if (error) { console.error(error); container.textContent = 'Não foi possível carregar os anúncios.'; filterControl.hidden = true; return; }
-    if (!data?.length) { container.textContent = 'Ainda não há anúncios publicados nesta categoria.'; filterControl.hidden = slug !== 'comercios'; return; }
+    if (!data?.length) { container.textContent = adId ? 'Este anúncio não está disponível.' : 'Ainda não há anúncios publicados nesta categoria.'; filterControl.hidden = slug !== 'comercios'; return; }
     const cards = data.map(ad => ({ ad, element: montarAnuncio(ad), price: obterPrecoNumerico(ad) }));
     const advertisers = new Map();
     data.forEach(item => advertisers.set(item.client_id, item.advertiser_name || 'Anunciante'));

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin de classificados | Tribuna das Cidades</title><link rel="stylesheet" href="../assets/css/site.css"><link rel="stylesheet" href="../assets/css/admin.css">
+    <link rel="stylesheet" href="../assets/css/classificados-cliente.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="classified-admin-page">
@@ -49,8 +50,44 @@
                 <button class="btn btn-danger" type="submit">Excluir anunciante</button>
             </form>
         </dialog>
+        <dialog id="admin-ads-dialog" class="client-ad-dialog admin-ads-dialog" aria-labelledby="admin-ads-title">
+            <div class="client-dialog-heading">
+                <h2 id="admin-ads-title">Anúncios do anunciante</h2>
+                <form method="dialog"><button class="btn btn-secondary" aria-label="Fechar lista de anúncios">×</button></form>
+            </div>
+            <div class="admin-list-toolbar">
+                <label>Filtrar anúncios <select id="admin-ad-filter">
+                    <option value="all">Todos</option>
+                    <option value="visible">Publicados e visíveis</option>
+                    <option value="draft">Rascunhos</option>
+                    <option value="expired">Vencidos</option>
+                    <option value="hidden">Fora do ar</option>
+                </select></label>
+                <button id="admin-ads-refresh" class="btn btn-secondary" type="button">Atualizar lista</button>
+            </div>
+            <p id="admin-ads-message" class="classified-message" role="status"></p>
+            <div id="admin-ads-list" class="admin-ads-list"></div>
+        </dialog>
+        <dialog id="admin-ad-editor" class="client-ad-dialog" aria-labelledby="admin-ad-editor-title">
+            <div class="client-dialog-heading">
+                <h2 id="admin-ad-editor-title">Editar anúncio</h2>
+                <button id="admin-ad-edit-close" class="btn btn-secondary" type="button" aria-label="Fechar editor">×</button>
+            </div>
+            <form id="admin-ad-form" class="classified-form">
+                <div id="classified-ad-fields"></div>
+                <div class="client-dialog-footer">
+                    <p id="admin-ad-save-message" class="classified-message" role="status"></p>
+                    <div class="classified-form-actions">
+                        <button id="admin-ad-edit-cancel" class="btn btn-secondary" type="button">Cancelar</button>
+                        <button id="admin-ad-save" class="btn btn-primary" type="submit">Salvar anúncio</button>
+                    </div>
+                </div>
+            </form>
+        </dialog>
     </main>
     <script src="../config/supabase.js"></script>
     <script src="../assets/js/classified-commerce-catalog.js"></script>
+    <script src="../assets/js/classified-ad-fields.js"></script>
+    <script src="../assets/js/classificados-admin-anuncios.js"></script>
     <script src="../assets/js/classificados-admin.js"></script>
 </body></html>

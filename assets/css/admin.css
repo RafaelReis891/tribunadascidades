@@ -544,6 +544,25 @@
 #portal-account-records .portal-actions { justify-content: flex-start; margin: 0; }
 #portal-account-records .admin-button { min-height: 34px; background: #fff; }
 #portal-account-records .admin-button:hover { background: #edf2f8; }
+.admin-ads-dialog { width: min(52rem, calc(100% - 2rem)); }
+.admin-ads-dialog .admin-list-toolbar,
+.admin-ads-dialog > .classified-message,
+.admin-ads-list { margin-inline: 1rem; }
+.admin-ads-list { display: grid; gap: .7rem; margin-bottom: 1rem; }
+.admin-ad-card {
+    display: grid;
+    gap: .55rem;
+    padding: .8rem;
+    border: 1px solid #dbe2eb;
+    border-radius: .5rem;
+    background: #f7f9fc;
+    overflow-wrap: anywhere;
+}
+.admin-ad-card h3 { margin: 0; font-size: 1rem; }
+.admin-ad-card summary { cursor: pointer; color: #274b78; width: fit-content; }
+.admin-ad-card details > :not(summary) { margin-top: .45rem; }
+.admin-ad-card .ad-image-preview img { width: 84px; height: 68px; object-fit: cover; border-radius: .35rem; }
+.admin-ad-description { white-space: pre-wrap; }
 #renewal-admin-plans {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));

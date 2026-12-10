@@ -25,3 +25,4 @@ A base 001 disponível no repositório já incorpora mudanças feitas depois da 
 No fluxo manual, crie o próximo arquivo numerado em manual/, documente o pré-requisito e aplique o SQL uma vez no ambiente correto pelo SQL Editor. Registre quais ambientes receberam a mudança.
 
 Para adotar o Supabase CLI futuramente, compare primeiro o esquema implantado com o histórico remoto e defina uma linha de base. Mantenha em supabase/migrations/ apenas os arquivos que farão parte desse fluxo com versões reais do CLI, normalmente geradas por supabase migration new. Os SQLs históricos ficam um nível abaixo para evitar que seus novos prefixos sejam tratados como versões pendentes. [Migrações no Supabase](https://supabase.com/docs/guides/deployment/database-migrations)
+

@@ -371,6 +371,41 @@ main.portal-layout {
 .classified-advertiser { display: flex; align-items: center; gap: 9px; border-top: 1px solid #e5e7eb; padding-top: 12px; font-weight: 700; }
 .classified-advertiser img { width: 38px; height: 38px; object-fit: contain; border-radius: 50%; background: #fff; border: 1px solid #e2e8f0; }
 .classifieds-toolbar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+.classified-filter-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    min-height: 44px;
+    padding: .45rem .7rem .45rem .85rem;
+    border: 1px solid #cbd5e1;
+    border-radius: .6rem;
+    background: #fff;
+    color: #17243a;
+    font: 700 .9rem/1.2 var(--fonte-corpo);
+    cursor: pointer;
+}
+.classified-filter-trigger:hover { border-color: #9aabbe; background: #f8fafc; }
+.classified-filter-trigger:focus-visible { outline: 2px solid #9b2630; outline-offset: 2px; }
+.classified-filter-icon {
+    width: 1rem;
+    height: 1rem;
+    background: currentColor;
+    clip-path: polygon(3% 12%, 97% 12%, 62% 55%, 62% 86%, 39% 73%, 39% 55%);
+}
+.classified-filter-count {
+    display: grid;
+    place-items: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding-inline: .25rem;
+    border-radius: 999px;
+    background: #eef2f7;
+    color: #475569;
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+}
+.classified-filter-trigger.has-filters { border-color: #e4bac0; color: #92222e; }
+.classified-filter-trigger.has-filters .classified-filter-count { background: #a52430; color: #fff; }
 .classified-filters-dialog {
     width: min(calc(100% - 1.5rem), 45rem);
     max-height: calc(100dvh - 1.5rem);
@@ -462,10 +497,7 @@ main.portal-layout {
 .admin-quota-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .commerce-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; align-items: end; }
 .commerce-filters .commerce-search { grid-column: 1 / -1; }
-.commerce-filters[hidden], .commerce-category-chips[hidden], .commerce-product-details[hidden] { display: none; }
-.commerce-category-chips { display: flex; gap: 8px; margin: 0 0 18px; padding: 2px 1px 8px; overflow-x: auto; scrollbar-width: thin; }
-.commerce-category-chips button { flex: 0 0 auto; padding: 8px 13px; border: 1px solid #d1d5db; border-radius: 999px; background: #fff; color: #334155; font: inherit; cursor: pointer; }
-.commerce-category-chips button.active, .commerce-category-chips button:hover { border-color: var(--cor-primaria); background: var(--cor-primaria); color: #fff; }
+.commerce-filters[hidden], .commerce-product-details[hidden] { display: none; }
 .classifieds-grid.commerce-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .commerce-grid .classified-card { border: 1px solid #e8edf2; box-shadow: 0 2px 8px rgba(0,0,0,.055); }
 .commerce-grid .classified-hero { height: 150px; }

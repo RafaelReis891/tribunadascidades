@@ -105,12 +105,12 @@ async function carregarClassificados() {
     const container = document.getElementById('classifieds-container');
     const toolbar = document.querySelector('.classifieds-toolbar');
     const filterButton = document.getElementById('open-classified-filters');
+    const filterCount = document.getElementById('classified-filter-count');
     const filterDialog = document.getElementById('classified-filters-dialog');
     const filterForm = document.getElementById('classified-filters-form');
     const advertiserFilter = document.getElementById('advertiser-filter');
     const propertyFilters = document.getElementById('real-estate-filters');
     const commerceFilters = document.getElementById('commerce-filters');
-    const commerceChips = document.getElementById('commerce-category-chips');
     const commerceCategoryFilter = document.getElementById('commerce-category-filter');
     if (!nome) { titulo.textContent = 'Categoria não encontrada'; container.textContent = 'Escolha uma categoria no menu.'; return; }
     if (adId && !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(adId)) {
@@ -121,7 +121,6 @@ async function carregarClassificados() {
     document.title = `${nome} | Classificados - Tribuna das Cidades`;
     propertyFilters.hidden = propertyFilters.disabled = slug !== 'imoveis';
     commerceFilters.hidden = commerceFilters.disabled = slug !== 'comercios';
-    commerceChips.hidden = slug !== 'comercios';
     function productUrl(value) {
         const url = new URL(location.href);
         url.searchParams.delete('anuncio');
@@ -130,23 +129,11 @@ async function carregarClassificados() {
         return url;
     }
     if (slug === 'comercios') {
-        const options = [{slug: 'all', name: 'Comércios gerais'}, ...products.filter(product => product.is_active || product.slug === productSlug)];
-        const activeProduct = productSlug || 'all';
         commerceCategoryFilter.replaceChildren(new Option('Comércios gerais', 'all'));
-        commerceChips.replaceChildren();
-        for (const option of options) {
-            if (option.slug !== 'all') commerceCategoryFilter.add(new Option(option.name, option.slug));
-            const chip = Portal.element('button', option.name);
-            chip.type = 'button';
-            chip.classList.toggle('active', option.slug === activeProduct);
-            chip.setAttribute('aria-pressed', String(option.slug === activeProduct));
-            chip.addEventListener('click', () => {
-                const url = productUrl(option.slug);
-                if (url.href !== location.href) location.assign(url.href);
-            });
-            commerceChips.append(chip);
+        for (const product of products.filter(item => item.is_active || item.slug === productSlug)) {
+            commerceCategoryFilter.add(new Option(product.name, product.slug));
         }
-        commerceCategoryFilter.value = activeProduct;
+        commerceCategoryFilter.value = productSlug || 'all';
     }
     document.getElementById('classifieds-container').classList.toggle('commerce-grid', slug === 'comercios');
     const vehicleSlugs = ['carros-eletricos', 'motos-eletricas'];
@@ -276,6 +263,14 @@ async function carregarClassificados() {
     if (slug === 'comercios') initialFilters.set('produto', productSlug || 'all');
     restoreFilters(initialFilters);
     let applied = new Map(new FormData(filterForm));
+    function updateFilterCount() {
+        const count = [...applied].filter(([name, value]) =>
+            value.trim() && value !== (name === 'produto' ? 'all' : defaults.get(name))
+        ).length;
+        filterCount.textContent = String(count);
+        filterButton.classList.toggle('has-filters', count > 0);
+        filterButton.setAttribute('aria-label', count === 1 ? 'Filtros, 1 filtro aplicado' : `Filtros, ${count} filtros aplicados`);
+    }
     filterButton.addEventListener('click', () => {
         restoreFilters(applied);
         filterDialog.showModal();
@@ -298,9 +293,11 @@ async function carregarClassificados() {
         }
         history.replaceState(history.state, '', url.href);
         applyFilters();
+        updateFilterCount();
         filterDialog.close();
     });
     applyFilters();
+    updateFilterCount();
 }
 
 document.addEventListener('DOMContentLoaded', carregarClassificados);

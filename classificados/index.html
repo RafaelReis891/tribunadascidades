@@ -67,9 +67,12 @@
             <a href="index.html?categoria=carros-eletricos">Carros elétricos</a>
             <a href="index.html?categoria=motos-eletricas">Motos elétricas</a>
         </nav>
-        <nav id="commerce-category-chips" class="commerce-category-chips" aria-label="Categorias de comércio" hidden></nav>
         <div class="classifieds-toolbar" hidden>
-            <button id="open-classified-filters" type="button" class="btn btn-secondary" aria-haspopup="dialog" aria-controls="classified-filters-dialog">Filtros</button>
+            <button id="open-classified-filters" type="button" class="classified-filter-trigger" aria-haspopup="dialog" aria-controls="classified-filters-dialog">
+                <span class="classified-filter-icon" aria-hidden="true"></span>
+                Filtros
+                <span id="classified-filter-count" class="classified-filter-count" aria-hidden="true">0</span>
+            </button>
             <p id="classified-results-count" class="classified-results-count" aria-live="polite"></p>
         </div>
         <dialog id="classified-filters-dialog" class="classified-filters-dialog" aria-labelledby="classified-filters-title">

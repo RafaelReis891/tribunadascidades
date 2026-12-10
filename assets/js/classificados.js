@@ -96,6 +96,8 @@ async function carregarClassificados() {
     const params = new URL(location.href).searchParams;
     const slug = params.get('categoria');
     const adId = params.get('anuncio');
+    const vehicleSlugs = ['carros-eletricos', 'motos-eletricas'];
+    const isVehicle = slug === 'veiculos' || vehicleSlugs.includes(slug);
     const productSlug = slug === 'comercios' ? CommerceCatalog.slug(params.get('produto')) : null;
     const products = slug === 'comercios' ? await CommerceCatalog.get() : [];
     const separateProducts = products.filter(product => product.managed).map(product => product.slug);
@@ -111,7 +113,9 @@ async function carregarClassificados() {
     const advertiserFilter = document.getElementById('advertiser-filter');
     const propertyFilters = document.getElementById('real-estate-filters');
     const commerceFilters = document.getElementById('commerce-filters');
+    const vehicleFilters = document.getElementById('vehicle-filters');
     const commerceCategoryFilter = document.getElementById('commerce-category-filter');
+    const vehicleTypeFilter = document.getElementById('vehicle-type-filter');
     if (!nome) { titulo.textContent = 'Categoria não encontrada'; container.textContent = 'Escolha uma categoria no menu.'; return; }
     if (adId && !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(adId)) {
         container.textContent = 'Anúncio não encontrado.';
@@ -121,28 +125,19 @@ async function carregarClassificados() {
     document.title = `${nome} | Classificados - Tribuna das Cidades`;
     propertyFilters.hidden = propertyFilters.disabled = slug !== 'imoveis';
     commerceFilters.hidden = commerceFilters.disabled = slug !== 'comercios';
-    function productUrl(value) {
-        const url = new URL(location.href);
-        url.searchParams.delete('anuncio');
-        if (value === 'all') url.searchParams.delete('produto');
-        else url.searchParams.set('produto', value);
-        return url;
-    }
+    vehicleFilters.hidden = vehicleFilters.disabled = !isVehicle;
+    if (isVehicle) vehicleTypeFilter.value = slug;
+    document.getElementById('classified-search-label').textContent =
+        isVehicle ? 'Buscar veículo' : slug === 'imoveis' ? 'Buscar imóvel' : 'Buscar produto';
     if (slug === 'comercios') {
         commerceCategoryFilter.replaceChildren(new Option('Comércios gerais', 'all'));
         for (const product of products.filter(item => item.is_active || item.slug === productSlug)) {
             commerceCategoryFilter.add(new Option(product.name, product.slug));
         }
         commerceCategoryFilter.value = productSlug || 'all';
+        document.getElementById('sort-filter').add(new Option('Ofertas primeiro', 'offer'));
     }
     document.getElementById('classifieds-container').classList.toggle('commerce-grid', slug === 'comercios');
-    const vehicleSlugs = ['carros-eletricos', 'motos-eletricas'];
-    const vehicleFilters = document.getElementById('vehicle-filters');
-    vehicleFilters.hidden = slug !== 'veiculos' && !vehicleSlugs.includes(slug);
-    if (!vehicleFilters.hidden) {
-        const current = vehicleFilters.querySelector('a[href="index.html?categoria=' + slug + '"]');
-        current?.setAttribute('aria-current', 'page');
-    }
     const groups = slug === 'veiculos' ? vehicleSlugs : [slug];
     const results = await Promise.all(groups.map(category => {
         const query = db.rpc('classified_public_ads', { p_category: category });
@@ -169,64 +164,44 @@ async function carregarClassificados() {
         const option = document.createElement('option'); option.value = id; option.textContent = name; advertiserFilter.appendChild(option);
     });
     toolbar.hidden = false;
-    filterButton.hidden = advertisers.size < 2 && slug !== 'imoveis' && slug !== 'comercios';
-    preencherFiltro(document.getElementById('city-filter'), data.map(ad => ad.city), 'Todas');
-    preencherFiltro(document.getElementById('property-type-filter'), data.map(ad => ad.property_type), 'Todos');
-    const commerceCityFilter = document.getElementById('commerce-city-filter');
-    const commerceNeighborhoodFilter = document.getElementById('commerce-neighborhood-filter');
-    preencherFiltro(commerceCityFilter, data.map(ad => ad.city), 'Todas as cidades');
-    function refreshCommerceNeighborhoods() {
-        const current = commerceNeighborhoodFilter.value;
-        const selectedCity = commerceCityFilter.value;
-        preencherFiltro(commerceNeighborhoodFilter, data
-            .filter(ad => selectedCity === 'all' || ad.city === selectedCity)
-            .map(ad => ad.neighborhood), 'Todos os bairros');
-        if ([...commerceNeighborhoodFilter.options].some(option => option.value === current)) commerceNeighborhoodFilter.value = current;
-    }
-    refreshCommerceNeighborhoods();
-
     const cityFilter = document.getElementById('city-filter');
     const neighborhoodFilter = document.getElementById('neighborhood-filter');
+    preencherFiltro(cityFilter, data.map(ad => ad.city), 'Todas as cidades');
+    if (slug === 'imoveis') preencherFiltro(document.getElementById('property-type-filter'), data.map(ad => ad.property_type), 'Todos');
     function refreshNeighborhoods() {
         const current = neighborhoodFilter.value;
         const city = cityFilter.value;
-        const neighborhoods = data.filter(ad => city === 'all' || ad.city === city).map(ad => ad.neighborhood);
-        preencherFiltro(neighborhoodFilter, neighborhoods, 'Todos');
+        const neighborhoods = data.filter(ad => city === 'all' || ad.city?.trim() === city).map(ad => ad.neighborhood);
+        preencherFiltro(neighborhoodFilter, neighborhoods, 'Todos os bairros');
         if ([...neighborhoodFilter.options].some(option => option.value === current)) neighborhoodFilter.value = current;
     }
     refreshNeighborhoods();
 
     function applyFilters() {
-        const min = document.getElementById('price-min-filter').value === '' ? null : Number(document.getElementById('price-min-filter').value);
-        const max = document.getElementById('price-max-filter').value === '' ? null : Number(document.getElementById('price-max-filter').value);
-        const bedroomMin = document.getElementById('bedrooms-filter').value === 'all' ? null : Number(document.getElementById('bedrooms-filter').value);
-        const parkingMin = document.getElementById('parking-filter').value === 'all' ? null : Number(document.getElementById('parking-filter').value);
-        const commerceMin = document.getElementById('commerce-price-min').value === '' ? null : Number(document.getElementById('commerce-price-min').value);
-        const commerceMax = document.getElementById('commerce-price-max').value === '' ? null : Number(document.getElementById('commerce-price-max').value);
-        const commerceSearch = document.getElementById('commerce-search').value.trim().toLocaleLowerCase('pt-BR');
+        const number = name => {
+            const value = applied.get(name);
+            return value && value !== 'all' ? Number(value) : null;
+        };
+        const matches = (name, value) => !applied.has(name) || applied.get(name) === 'all' || applied.get(name) === value;
+        const min = number('preco_min');
+        const max = number('preco_max');
+        const bedroomMin = number('quartos');
+        const parkingMin = number('garagem');
+        const search = applied.get('busca').trim().toLocaleLowerCase('pt-BR');
         const filtered = cards.filter(({ ad, price }) =>
-            (advertiserFilter.value === 'all' || ad.client_id === advertiserFilter.value) &&
-            (cityFilter.value === 'all' || ad.city === cityFilter.value) &&
-            (neighborhoodFilter.value === 'all' || ad.neighborhood === neighborhoodFilter.value) &&
-            (document.getElementById('property-type-filter').value === 'all' || ad.property_type === document.getElementById('property-type-filter').value) &&
+            matches('anunciante', ad.client_id) &&
+            matches('cidade', ad.city?.trim()) &&
+            matches('bairro', ad.neighborhood?.trim()) &&
+            matches('tipo', ad.property_type?.trim()) &&
             (bedroomMin === null || Number(ad.bedrooms || 0) >= bedroomMin) &&
             (parkingMin === null || Number(ad.parking_spaces || 0) >= parkingMin) &&
             (min === null || (price !== null && price >= min)) &&
             (max === null || (price !== null && price <= max)) &&
-            (slug !== 'comercios' || (
-                (commerceCityFilter.value === 'all' || ad.city === commerceCityFilter.value) &&
-                (commerceNeighborhoodFilter.value === 'all' || ad.neighborhood === commerceNeighborhoodFilter.value) &&
-                (!commerceSearch || `${ad.title || ''} ${ad.description || ''} ${ad.advertiser_name || ''}`.toLocaleLowerCase('pt-BR').includes(commerceSearch)) &&
-                (commerceMin === null || (price !== null && price >= commerceMin)) &&
-                (commerceMax === null || (price !== null && price <= commerceMax))
-            ))
+            (!search || `${ad.title || ''} ${ad.description || ''} ${ad.advertiser_name || ''}`.toLocaleLowerCase('pt-BR').includes(search))
         );
-        const sort = document.getElementById('sort-filter').value;
-        const commerceSort = document.getElementById('commerce-sort').value;
-        filtered.sort((a, b) => slug === 'comercios' && commerceSort === 'offer'
+        const sort = applied.get('ordem');
+        filtered.sort((a, b) => sort === 'offer'
             ? Number(Boolean(b.ad.offer_ends_at)) - Number(Boolean(a.ad.offer_ends_at)) || new Date(b.ad.created_at) - new Date(a.ad.created_at)
-            : slug === 'comercios' && commerceSort === 'price-asc' ? ((a.price ?? Number.MAX_VALUE) - (b.price ?? Number.MAX_VALUE))
-            : slug === 'comercios' && commerceSort === 'price-desc' ? ((b.price ?? -1) - (a.price ?? -1))
             : sort === 'price-asc'
             ? ((a.price ?? Number.MAX_VALUE) - (b.price ?? Number.MAX_VALUE))
             : sort === 'price-desc' ? ((b.price ?? -1) - (a.price ?? -1))
@@ -253,19 +228,19 @@ async function carregarClassificados() {
             if (field !== neighborhood) setField(field, values);
         }
         refreshNeighborhoods();
-        refreshCommerceNeighborhoods();
         if (neighborhood) setField(neighborhood, values);
     }
 
     cityFilter.addEventListener('change', refreshNeighborhoods);
-    commerceCityFilter.addEventListener('change', refreshCommerceNeighborhoods);
     const initialFilters = new URLSearchParams(params);
     if (slug === 'comercios') initialFilters.set('produto', productSlug || 'all');
+    if (isVehicle) initialFilters.set('tipo_veiculo', slug);
     restoreFilters(initialFilters);
     let applied = new Map(new FormData(filterForm));
     function updateFilterCount() {
+        const countDefaults = { produto: 'all', tipo_veiculo: 'veiculos' };
         const count = [...applied].filter(([name, value]) =>
-            value.trim() && value !== (name === 'produto' ? 'all' : defaults.get(name))
+            value.trim() && value !== (countDefaults[name] ?? defaults.get(name))
         ).length;
         filterCount.textContent = String(count);
         filterButton.classList.toggle('has-filters', count > 0);
@@ -280,14 +255,23 @@ async function carregarClassificados() {
     filterForm.addEventListener('submit', event => {
         event.preventDefault();
         applied = new Map(new FormData(filterForm));
-        const changesCategory = slug === 'comercios' && applied.get('produto') !== (productSlug || 'all');
-        const url = changesCategory ? productUrl(applied.get('produto')) : new URL(location.href);
+        const url = new URL(location.href);
+        const product = applied.get('produto');
+        const vehicleType = applied.get('tipo_veiculo');
+        const changesProduct = product && product !== (productSlug || 'all');
+        const changesVehicle = vehicleType && vehicleType !== slug;
+        if (changesProduct) {
+            if (product === 'all') url.searchParams.delete('produto');
+            else url.searchParams.set('produto', product);
+        }
+        if (changesVehicle) url.searchParams.set('categoria', vehicleType);
         for (const [name, value] of applied) {
-            if (name === 'produto') continue;
+            if (name === 'produto' || name === 'tipo_veiculo') continue;
             if (!value || value === defaults.get(name)) url.searchParams.delete(name);
             else url.searchParams.set(name, value);
         }
-        if (changesCategory) {
+        if (changesProduct || changesVehicle) {
+            url.searchParams.delete('anuncio');
             location.assign(url.href);
             return;
         }

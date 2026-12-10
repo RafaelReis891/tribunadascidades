@@ -62,11 +62,6 @@
     </header>
     <main class="classifieds-layout">
         <h2 id="classifieds-title">Classificados</h2>
-        <nav id="vehicle-filters" class="vehicle-filters" aria-label="Tipos de veículos" hidden>
-            <a href="index.html?categoria=veiculos">Todos</a>
-            <a href="index.html?categoria=carros-eletricos">Carros elétricos</a>
-            <a href="index.html?categoria=motos-eletricas">Motos elétricas</a>
-        </nav>
         <div class="classifieds-toolbar" hidden>
             <button id="open-classified-filters" type="button" class="classified-filter-trigger" aria-haspopup="dialog" aria-controls="classified-filters-dialog">
                 <span class="classified-filter-icon" aria-hidden="true"></span>
@@ -82,28 +77,31 @@
                     <button id="close-classified-filters" type="button" class="btn btn-secondary" aria-label="Fechar filtros">×</button>
                 </div>
                 <div class="classified-filters-fields">
-                    <div class="classified-advertiser-filter">
-                        <label for="advertiser-filter">Anunciante</label>
-                        <select id="advertiser-filter" name="anunciante"><option value="all">Todos os anunciantes</option></select>
-                    </div>
-                    <fieldset id="real-estate-filters" class="real-estate-filters" hidden disabled aria-label="Filtros de imóveis">
-                        <label>Cidade<select id="city-filter" name="cidade"><option value="all">Todas</option></select></label>
-                        <label>Bairro<select id="neighborhood-filter" name="bairro"><option value="all">Todos</option></select></label>
-                        <label>Tipo de imóvel<select id="property-type-filter" name="tipo"><option value="all">Todos</option></select></label>
-                        <label>Preço mínimo (R$)<input id="price-min-filter" name="preco_min" type="number" min="0" step="0.01"></label>
-                        <label>Preço máximo (R$)<input id="price-max-filter" name="preco_max" type="number" min="0" step="0.01"></label>
-                        <label>Quartos<select id="bedrooms-filter" name="quartos"><option value="all">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
-                        <label>Vagas de garagem<select id="parking-filter" name="garagem"><option value="all">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></label>
+                    <div class="classified-common-filters">
+                        <label class="classified-filter-search"><span id="classified-search-label">Buscar anúncio</span><input name="busca" type="search"></label>
+                        <label>Anunciante<select id="advertiser-filter" name="anunciante"><option value="all">Todos os anunciantes</option></select></label>
+                        <label>Cidade<select id="city-filter" name="cidade"><option value="all">Todas as cidades</option></select></label>
+                        <label>Bairro<select id="neighborhood-filter" name="bairro"><option value="all">Todos os bairros</option></select></label>
+                        <label>Preço mínimo (R$)<input name="preco_min" type="number" min="0" step="0.01"></label>
+                        <label>Preço máximo (R$)<input name="preco_max" type="number" min="0" step="0.01"></label>
                         <label>Ordenar por<select id="sort-filter" name="ordem"><option value="newest">Mais recentes</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option></select></label>
+                    </div>
+                    <fieldset id="real-estate-filters" hidden disabled aria-label="Filtros de imóveis">
+                        <label>Tipo de imóvel<select id="property-type-filter" name="tipo"><option value="all">Todos</option></select></label>
+                        <label>Quartos<select name="quartos"><option value="all">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
+                        <label>Vagas de garagem<select name="garagem"><option value="all">Qualquer</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></label>
                     </fieldset>
-                    <fieldset id="commerce-filters" class="commerce-filters" hidden disabled aria-label="Filtros de comércio">
-                        <label class="commerce-search">Buscar produto<input id="commerce-search" name="busca" type="search" placeholder="Ex.: café, almoço, promoção"></label>
+                    <fieldset id="commerce-filters" hidden disabled aria-label="Filtros de comércio">
                         <label>Categoria<select id="commerce-category-filter" name="produto"><option value="all">Todas as categorias</option></select></label>
-                        <label>Cidade<select id="commerce-city-filter" name="cidade"><option value="all">Todas as cidades</option></select></label>
-                        <label>Bairro<select id="commerce-neighborhood-filter" name="bairro"><option value="all">Todos os bairros</option></select></label>
-                        <label>Preço mínimo<input id="commerce-price-min" name="preco_min" type="number" min="0" step="0.01" placeholder="R$"></label>
-                        <label>Preço máximo<input id="commerce-price-max" name="preco_max" type="number" min="0" step="0.01" placeholder="R$"></label>
-                        <label>Ordenar<select id="commerce-sort" name="ordem"><option value="newest">Mais recentes</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option><option value="offer">Ofertas primeiro</option></select></label>
+                    </fieldset>
+                    <fieldset id="vehicle-filters" hidden disabled aria-label="Filtros de veículos">
+                        <label>Tipo de veículo
+                            <select id="vehicle-type-filter" name="tipo_veiculo">
+                                <option value="veiculos">Todos os veículos</option>
+                                <option value="carros-eletricos">Carros elétricos</option>
+                                <option value="motos-eletricas">Motos elétricas</option>
+                            </select>
+                        </label>
                     </fieldset>
                 </div>
                 <div class="classified-filters-actions">

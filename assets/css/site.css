@@ -433,11 +433,17 @@ main.portal-layout {
 .classified-filters-actions { bottom: 0; justify-content: flex-end; border-top: 1px solid #e2e8f0; }
 .classified-filters-fields { padding: 1rem clamp(.75rem, 3vw, 1.25rem); }
 .classifieds-controls fieldset { min-width: 0; border: 0; }
-.classified-advertiser-filter { display: flex; align-items: center; gap: 10px; max-width: 450px; }
 .classifieds-controls label { display: grid; min-width: 0; gap: 5px; font-weight: 700; font-size: .9rem; }
 .classifieds-controls select, .classifieds-controls input { min-width: 0; width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 5px; background: #fff; font: inherit; }
-.real-estate-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
-.real-estate-filters[hidden] { display: none; }
+.classified-common-filters,
+.classifieds-controls fieldset {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .75rem;
+    align-items: end;
+}
+.classifieds-controls fieldset { margin-top: .75rem; }
+.classified-filter-search { grid-column: 1 / -1; }
 .classified-results-count { margin-left: auto; color: var(--cor-texto-claro); font-size: .9rem; white-space: nowrap; }
 .classified-facts { margin-top: 6px; color: #475569; font-size: .9rem; }
 .classified-contact { display: block; margin-top: 14px; padding: 10px; border-radius: 5px; background: #059669; color: #fff; text-align: center; font-weight: 700; }
@@ -495,9 +501,7 @@ main.portal-layout {
 .admin-client-fields { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 14px; }
 .admin-client-card h4 { margin-bottom: -8px; }
 .admin-quota-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.commerce-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; align-items: end; }
-.commerce-filters .commerce-search { grid-column: 1 / -1; }
-.commerce-filters[hidden], .commerce-product-details[hidden] { display: none; }
+.commerce-product-details[hidden] { display: none; }
 .classifieds-grid.commerce-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .commerce-grid .classified-card { border: 1px solid #e8edf2; box-shadow: 0 2px 8px rgba(0,0,0,.055); }
 .commerce-grid .classified-hero { height: 150px; }
@@ -521,12 +525,10 @@ main.portal-layout {
     .classifieds-grid.commerce-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
     .commerce-grid .classified-hero { height: 125px; }
     .commerce-grid .classified-card-body { padding: 10px; }
-    .commerce-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .classified-common-filters, .classifieds-controls fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
     .classified-panel { padding: 18px; }
     .classified-dashboard-header, .client-ad-row { align-items: flex-start; flex-direction: column; }
     .client-ad-actions { width: 100%; justify-content: flex-start; }
-    .classified-advertiser-filter { align-items: stretch; flex-direction: column; }
-    .real-estate-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .client-branding { grid-template-columns: 1fr; }
     .client-branding > label, .client-branding .classified-message, .client-logo-preview { grid-column: 1; grid-row: auto; }
 }
@@ -944,7 +946,7 @@ footer .contato { color: white; font-weight: bold; font-size: 1.2rem; }
     }
 }
 
-.portal-socials, .portal-header-links, .vehicle-filters {
+.portal-socials, .portal-header-links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1022,9 +1024,6 @@ footer .portal-announce { margin: .65rem 0; }
 .portal-consent { position: fixed; z-index: 20; bottom: 1rem; left: 1rem; right: 1rem; max-width: 32rem; padding: 1rem; border: 1px solid #d7dce3; border-radius: .5rem; background: #fff; box-shadow: 0 3px 20px #101a2c33; }
 .portal-consent button { margin: .5rem .5rem 0 0; padding: .45rem .8rem; cursor: pointer; }
 .portal-cookie-settings { margin-top: .75rem; }
-.vehicle-filters { justify-content: flex-start; margin: .75rem 0; }
-.vehicle-filters a { color: var(--cor-primaria); padding: .35rem .65rem; border: 1px solid #cbd5e1; border-radius: .35rem; text-decoration: none; }
-.vehicle-filters a[aria-current="page"] { background: #101a2c; color: #fff; }
 
 /* Menus públicos compartilham os mesmos links nas duas larguras. */
 .mobile-nav-toggle { display: none; }

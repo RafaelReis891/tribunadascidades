@@ -21,6 +21,14 @@ async function carregarNoticia() {
         meta.className = 'article-meta';
         meta.textContent = `📅 ${new Date(data.published_at).toLocaleDateString('pt-BR')} | ✍️ Tribuna das Cidades`;
         const { content: conteudo, subtitle } = Portal.articleContent(data);
+        const photos = Portal.coverPhotos(conteudo);
+        if (photos.length > 1) {
+            const { image, controls } = Portal.coverCarousel(photos, titulo.textContent);
+            const gallery = Portal.element('div', '', 'article-cover-carousel');
+            gallery.append(image, controls);
+            photos[0].closest('[data-article-cover]').before(gallery);
+            for (const photo of photos) photo.closest('[data-article-cover]').remove();
+        }
         container.replaceChildren(categoria, titulo, ...(subtitle ? [subtitle] : []), meta, conteudo);
         try {
             window.ArticleAudio?.mount({ title: data.title, subtitle: subtitle?.textContent, content: conteudo, before: conteudo });

@@ -85,11 +85,10 @@
                             <select id="category" required><option value="">Carregando categorias…</option></select>
                         </div>
                         <div class="admin-field">
-                            <label for="thumbnail-input">Imagem de capa <span>Opcional</span></label>
-                            <label class="admin-file-picker" for="thumbnail-input"><span class="admin-upload-icon">↑</span><span><strong>Escolher imagem</strong><small>PNG, JPG ou WebP</small></span></label>
-                            <input class="admin-visually-hidden" type="file" id="thumbnail-input" accept="image/png,image/jpeg,image/webp">
-                            <img id="thumbnail-preview" alt="Prévia da imagem de capa">
-                            <button type="button" id="remove-thumbnail" class="admin-button admin-button-secondary" hidden>Remover capa</button>
+                            <label for="thumbnail-input">Fotos de capa <span>Opcional</span></label>
+                            <label class="admin-file-picker" for="thumbnail-input"><span class="admin-upload-icon">↑</span><span><strong>Adicionar fotos</strong><small>PNG, JPG ou WebP · Duas ou mais fotos formam um carrossel</small></span></label>
+                            <input class="admin-visually-hidden" type="file" id="thumbnail-input" accept="image/png,image/jpeg,image/webp" multiple>
+                            <ol id="thumbnail-preview" class="admin-cover-photos" aria-label="Fotos de capa na ordem de exibição" hidden></ol>
                             <small>Aparece no topo da matéria completa.</small>
                         </div>
                     </section>

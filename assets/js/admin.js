@@ -28,7 +28,6 @@ const subtitleInput = document.getElementById('subtitle');
 const categoryInput = document.getElementById('category');
 const thumbnailInput = document.getElementById('thumbnail-input');
 const thumbnailPreview = document.getElementById('thumbnail-preview');
-const removeThumbnail = document.getElementById('remove-thumbnail');
 const publishButton = document.getElementById('btn-publish');
 const draftButton = document.getElementById('btn-draft');
 const backButton = document.getElementById('news-back');
@@ -40,7 +39,7 @@ let originalBody = '';
 let editorBodyAtLoad = '';
 let savedEditorState = '';
 let originalByline = '';
-let thumbnailUrl = '';
+let coverPhotos = [];
 let pendingEditorWork = false;
 
 function avisarEditor(message, type = '') {
@@ -50,16 +49,32 @@ function avisarEditor(message, type = '') {
 
 function bloquearEditor(busy) {
     pendingEditorWork = busy;
-    for (const field of [titleInput, subtitleInput, categoryInput, thumbnailInput, removeThumbnail,
-        publishButton, draftButton, backButton]) field.disabled = busy;
+    for (const field of [titleInput, subtitleInput, categoryInput, thumbnailInput,
+        publishButton, draftButton, backButton, ...thumbnailPreview.querySelectorAll('button')]) field.disabled = busy;
     quill.enable(!busy);
 }
 
-function exibirCapa(url) {
-    thumbnailPreview.style.display = url ? 'block' : '';
-    if (url) thumbnailPreview.src = url;
-    else thumbnailPreview.removeAttribute('src');
-    removeThumbnail.hidden = !thumbnailUrl;
+function exibirCapas() {
+    thumbnailPreview.replaceChildren();
+    thumbnailPreview.hidden = !coverPhotos.length;
+    coverPhotos.forEach(({ url }, index) => {
+        const item = Portal.element('li');
+        const image = Portal.element('img');
+        image.src = url;
+        image.alt = '';
+        const remove = Portal.element('button', 'Remover', 'admin-button admin-button-secondary');
+        remove.type = 'button';
+        remove.disabled = pendingEditorWork;
+        remove.setAttribute('aria-label', 'Remover foto de capa ' + (index + 1));
+        remove.addEventListener('click', () => {
+            coverPhotos.splice(index, 1);
+            exibirCapas();
+            const next = thumbnailPreview.querySelectorAll('button');
+            (next[index] || next[index - 1] || thumbnailInput).focus();
+        });
+        item.append(image, remove);
+        thumbnailPreview.append(item);
+    });
 }
 
 function preencherCategoriasDoEditor(article) {
@@ -78,7 +93,7 @@ function preencherCategoriasDoEditor(article) {
 }
 
 function estadoDoEditor() {
-    return JSON.stringify([titleInput.value, subtitleInput.value, categoryInput.value, thumbnailUrl, quill.root.innerHTML]);
+    return JSON.stringify([titleInput.value, subtitleInput.value, categoryInput.value, coverPhotos, quill.root.innerHTML]);
 }
 
 function atualizarAcoesDoEditor() {
@@ -93,16 +108,16 @@ function atualizarAcoesDoEditor() {
 
 function abrirNoticiaNoEditor(article = null) {
     if (pendingEditorWork) return;
-    const parts = article ? AdminArticleContent.read(article) : { subtitle: '', cover: '', body: '', byline: '' };
+    const parts = article ? AdminArticleContent.read(article) : { subtitle: '', covers: [], body: '', byline: '' };
     editingNews = article;
     titleInput.value = article?.title || '';
     subtitleInput.value = parts.subtitle;
     preencherCategoriasDoEditor(article);
     originalBody = parts.body;
     originalByline = parts.byline;
-    thumbnailUrl = parts.cover;
+    coverPhotos = parts.covers;
     thumbnailInput.value = '';
-    exibirCapa(thumbnailUrl);
+    exibirCapas();
     quill.setContents(quill.clipboard.convert(AdminArticleContent.forEditor(parts.body)), 'silent');
     editorBodyAtLoad = quill.root.innerHTML;
     savedEditorState = estadoDoEditor();
@@ -137,27 +152,23 @@ async function enviarImagemNoticia(file, directory) {
 }
 
 thumbnailInput.addEventListener('change', async () => {
-    const file = thumbnailInput.files[0];
-    if (!file || pendingEditorWork) return;
+    const files = Array.from(thumbnailInput.files);
+    if (!files.length || pendingEditorWork) return;
     bloquearEditor(true);
-    avisarEditor('Enviando imagem de capa…', 'info');
+    avisarEditor('Enviando fotos de capa…', 'info');
     try {
-        thumbnailUrl = await enviarImagemNoticia(file, 'thumbnails');
-        exibirCapa(thumbnailUrl);
-        avisarEditor('Imagem de capa pronta.', 'success');
+        for (const file of files) {
+            const url = await enviarImagemNoticia(file, 'thumbnails');
+            coverPhotos.push({ url, name: file.name });
+        }
+        avisarEditor('Fotos de capa prontas.', 'success');
     } catch (error) {
-        avisarEditor('Não foi possível enviar a capa. ' + error.message, 'error');
+        avisarEditor('O envio foi interrompido. Confira as fotos adicionadas e tente novamente com as que faltam. ' + error.message, 'error');
     } finally {
         thumbnailInput.value = '';
+        exibirCapas();
         bloquearEditor(false);
     }
-});
-
-removeThumbnail.addEventListener('click', () => {
-    thumbnailUrl = '';
-    thumbnailInput.value = '';
-    exibirCapa('');
-    avisarEditor('Capa removida do editor. Salve a notícia para aplicar.', 'info');
 });
 
 const fileInputInline = document.createElement('input');
@@ -211,7 +222,7 @@ async function salvarNoticia(status) {
     const body = quill.root.innerHTML === editorBodyAtLoad ? originalBody : quill.root.innerHTML;
     const payload = {
         title,
-        content: AdminArticleContent.write({ title, subtitle, category, byline, body, cover: thumbnailUrl }),
+        content: AdminArticleContent.write({ title, subtitle, category, byline, body, covers: coverPhotos }),
         status,
         published_at: publishedAt
     };
@@ -235,7 +246,7 @@ async function salvarNoticia(status) {
             status === 'Rascunho' ? 'Rascunho salvo.' : 'Alterações salvas.', 'success');
         editorMessage.focus();
         if (status === 'Publicado') {
-            const image = thumbnailUrl || Portal.url(quill.root.querySelector('img')?.src);
+            const image = coverPhotos[0]?.url || Portal.url(quill.root.querySelector('img')?.src);
             const summary = subtitle || quill.getText().trim().replace(/\s+/g, ' ').slice(0, 240);
             prepararCompartilhamento({ id: data.id, title, summary, image });
         }

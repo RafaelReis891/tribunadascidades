@@ -54,6 +54,58 @@ const Portal = (() => {
         return { content, subtitle };
     }
 
+    function coverPhotos(content) {
+        return [...content.querySelectorAll('[data-article-cover] img[src]')]
+            .filter(image => image.getAttribute('src').trim());
+    }
+
+    function coverCarousel(photos, title) {
+        const image = element('img');
+        let index = 0;
+
+        function showPhoto() {
+            const photo = photos[index];
+            image.alt = photo.alt === title ? '' : photo.alt;
+            image.src = photo.getAttribute('src');
+        }
+
+        showPhoto();
+        if (photos.length === 1) return { image };
+        const controls = element('div', '', 'cover-carousel-controls');
+        controls.setAttribute('role', 'group');
+        controls.setAttribute('aria-label', 'Fotos da capa');
+        const previous = element('button', '‹');
+        const next = element('button', '›');
+        previous.type = next.type = 'button';
+        previous.setAttribute('aria-label', 'Foto anterior');
+        next.setAttribute('aria-label', 'Próxima foto');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let timer;
+
+        function move(step) {
+            index = (index + step + photos.length) % photos.length;
+            showPhoto();
+        }
+
+        function restartTimer() {
+            window.clearInterval(timer);
+            if (!reducedMotion.matches) timer = window.setInterval(() => {
+                if (!controls.isConnected) window.clearInterval(timer);
+                else if (!document.hidden && !controls.querySelector(':focus-visible')) move(1);
+            }, 10000);
+        }
+
+        for (const [button, step] of [[previous, -1], [next, 1]]) {
+            button.addEventListener('click', () => {
+                move(step);
+                restartTimer();
+            });
+        }
+        controls.append(previous, next);
+        restartTimer();
+        return { image, controls };
+    }
+
     function youtubeId(value) {
         const safe = url(value, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtube-nocookie.com']);
         if (!safe) return '';
@@ -108,5 +160,5 @@ const Portal = (() => {
         youtube: { label: 'YouTube', domains: ['youtube.com', 'www.youtube.com', 'youtu.be', 'm.youtube.com'] }
     };
 
-    return { element, articleContent, url, youtubeId, getCategories, getCategory, settingsData, whatsappLink, socials };
+    return { element, articleContent, coverPhotos, coverCarousel, url, youtubeId, getCategories, getCategory, settingsData, whatsappLink, socials };
 })();

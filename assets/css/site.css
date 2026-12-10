@@ -106,10 +106,10 @@ main.portal-layout {
     isolation: isolate;
     display: flex;
     align-items: flex-end;
-    min-height: clamp(20rem, 38vw, 34rem);
     background: #182334;
     color: #fff;
 }
+.home-news-cover:has(.home-news-cover-image) { min-height: clamp(20rem, 38vw, 34rem); }
 
 .home-news-cover-image,
 .home-news-cover::after {
@@ -133,15 +133,6 @@ main.portal-layout {
     padding: clamp(1.5rem, 5vw, 3.5rem) 20px;
 }
 
-.home-news-cover-caption .categoria {
-    display: inline-block;
-    padding: .25rem .6rem;
-    border-radius: .25rem;
-    background: #b91c1c;
-    font-size: .78rem;
-    font-weight: 700;
-}
-
 .home-news-cover-caption h2 {
     max-width: 32ch;
     margin: .65rem 0;
@@ -151,7 +142,64 @@ main.portal-layout {
 
 .home-news-cover-caption a { color: inherit; }
 .home-news-cover-caption a:hover { text-decoration: underline; }
-.home-news-cover-caption .meta { color: #f1f5f9; font-size: .85rem; }
+
+.cover-carousel-controls {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: clamp(.4rem, 2vw, 1rem);
+    pointer-events: none;
+}
+
+.cover-carousel-controls button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(15 23 42 / 48%);
+    color: #fff;
+    font: 1.7rem/1 var(--fonte-corpo);
+    cursor: pointer;
+    pointer-events: auto;
+}
+.cover-carousel-controls button:hover { background: rgb(15 23 42 / 75%); }
+.cover-carousel-controls button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+@media (hover: hover) and (pointer: fine) {
+    .cover-carousel-controls { opacity: 0; transition: opacity .15s ease; }
+    :is(.home-news-cover, .article-cover-carousel):is(:hover, :focus-within) .cover-carousel-controls {
+        opacity: 1;
+    }
+}
+.home-news-cover:has(.cover-carousel-controls) .home-news-cover-caption {
+    padding-inline: clamp(3.4rem, 6vw, 5rem);
+}
+.article-cover-carousel { position: relative; margin: 1rem 0 1.5rem; }
+.article-page .article-cover-carousel img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: .5rem;
+    background: #182334;
+    object-fit: contain;
+}
+
+.home-news-divider {
+    margin-bottom: 1rem;
+}
+
+.home-news-divider h2 {
+    padding-inline-start: .65rem;
+    border-inline-start: 4px solid var(--cor-destaque);
+    color: var(--cor-primaria);
+    font: 700 1.4rem/1.25 var(--fonte-titulo);
+}
+
+.home-news-divider p { margin-top: .4rem; color: #475569; font-size: .9rem; }
 
 /* =========================================
    4. CARDS DE NOTÍCIAS
